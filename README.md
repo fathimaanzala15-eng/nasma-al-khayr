@@ -45,11 +45,11 @@ This repository will document our implementation, experiments, test results and 
 
 Five-member student team from Manipal Academy of Higher Education, Dubai.
 
-FATHIMA ANZALA - BTECH CSE (2ND YEAR)
-FATHIMA BIND - BTECH CSE (2ND YEAR)
-LOVELIN MARY - BSC ISM (2ND YEAR)
-ANJALI JIJU - BTECH CSE (2ND YEAR)
-HALEEMATH AFRA - BTECH CSE (2ND YEAR)
+- FATHIMA ANZALA - BTECH CSE (2ND YEAR)
+- FATHIMA BIND - BTECH CSE (2ND YEAR)
+- LOVELIN MARY - BSC ISM (2ND YEAR)
+- ANJALI JIJU - BTECH CSE (2ND YEAR)
+- HALEEMATH AFRA - BTECH CSE (2ND YEAR)
 
 ## Disclaimer
 
