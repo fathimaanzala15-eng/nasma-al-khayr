@@ -584,7 +584,8 @@ pages = {
     "overview": T("Overview", "نظرة عامة"),
     "farmguard": T("FarmGuard", "حارس المزرعة"),
     "coastguard": T("CoastGuard", "حارس الساحل"),
-    "testing": T("Testing & Evidence", "الاختبارات والأدلة")
+    "testing": T("Testing & Evidence", "الاختبارات والأدلة"),
+    "research": T("About & Research", "حول المشروع والبحث")
 }
 
 if "active_page" not in st.session_state:
@@ -1380,6 +1381,244 @@ elif page == "testing":
         "يتم حفظ الأدلة في مجلد testing/evidence داخل المشروع. "
         "لا ترفع بيانات شخصية دون موافقة. يجب أن تعكس جميع القياسات "
         "والنتائج التجارب الفعلية."
+    ))
+
+
+
+elif page == "research":
+
+    st.subheader(
+        T("About Nasma Al-Khayr", "حول نسمة الخير")
+    )
+
+    st.caption(T(
+        "Research background, existing approaches and proposed differentiation.",
+        "الخلفية البحثية والأساليب الحالية وأوجه التميز المقترحة."
+    ))
+
+    st.markdown("### " + T(
+        "Project Overview",
+        "نبذة عن المشروع"
+    ))
+
+    st.write(T(
+        "Nasma Al-Khayr is a developing environmental monitoring prototype "
+        "focused on agricultural and coastal monitoring in Al Dhafra Region, "
+        "particularly the Al Mirfa area.",
+        "نسمة الخير هو نموذج أولي قيد التطوير للرصد البيئي، يركز على "
+        "الرصد الزراعي والساحلي في منطقة الظفرة، وخاصة منطقة المرفأ."
+    ))
+
+    st.write(T(
+        "The platform brings two proposed monitoring modules together "
+        "under one bilingual interface.",
+        "تجمع المنصة وحدتي رصد مقترحتين ضمن واجهة واحدة ثنائية اللغة."
+    ))
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        with st.container(border=True):
+            st.markdown("#### " + T(
+                "FarmGuard",
+                "حارس المزرعة"
+            ))
+            st.write(T(
+                "Explores soil electrical conductivity (EC) and moisture "
+                "monitoring to identify potential salinity-related risks.",
+                "يستكشف رصد التوصيل الكهربائي للتربة (EC) ورطوبتها "
+                "للتعرف على المخاطر المحتملة المرتبطة بالملوحة."
+            ))
+
+    with col2:
+        with st.container(border=True):
+            st.markdown("#### " + T(
+                "CoastGuard",
+                "حارس الساحل"
+            ))
+            st.write(T(
+                "Explores fluorescence anomalies and unusual boat-related "
+                "acoustic activity as potential coastal monitoring indicators.",
+                "يستكشف أنماط التألق غير المعتادة والنشاط الصوتي غير "
+                "المألوف المرتبط بالقوارب كمؤشرات محتملة للرصد الساحلي."
+            ))
+
+    st.divider()
+
+    st.markdown("### " + T(
+        "Existing Solutions & Research",
+        "الحلول الحالية والأبحاث"
+    ))
+
+    st.write(T(
+        "Existing research and environmental programmes already demonstrate "
+        "that soil and marine monitoring technologies are in use. "
+        "Nasma Al-Khayr builds its proposal with these approaches in mind.",
+        "تُظهر الأبحاث والبرامج البيئية القائمة استخدام تقنيات رصد "
+        "التربة والبيئة البحرية بالفعل. ويطوّر مشروع نسمة الخير "
+        "مقترحه مع مراعاة هذه الأساليب."
+    ))
+
+    # Existing agricultural approaches
+    with st.container(border=True):
+
+        st.markdown("#### " + T(
+            "01 / Agricultural soil sensing",
+            "01 / استشعار التربة الزراعية"
+        ))
+
+        st.write(T(
+            "Research by McCann, Fraj and Dakheel evaluated Decagon 5TE "
+            "sensors at the International Centre for Biosaline Agriculture "
+            "in Dubai. The sensors measured soil water content, bulk "
+            "electrical conductivity and temperature under different "
+            "soil moisture and salinity conditions.",
+            "قيّم بحث ماكان وفراج ودخيل مستشعرات Decagon 5TE في "
+            "المركز الدولي للزراعة الملحية في دبي. وقاست المستشعرات "
+            "محتوى الماء في التربة والتوصيل الكهربائي الكلي ودرجة "
+            "الحرارة في ظروف مختلفة من الرطوبة والملوحة."
+        ))
+
+        st.info(T(
+            "Relevance: Soil EC and moisture sensing are established "
+            "approaches. Appropriate calibration is essential.",
+            "الأهمية: يُعد رصد EC ورطوبة التربة من الأساليب المعروفة، "
+            "وتُعد المعايرة المناسبة أمراً أساسياً."
+        ))
+
+        st.markdown(
+            "[Read the agricultural sensor research](https://ishs.org/ishs-article/1054_17/)"
+        )
+
+    with st.container(border=True):
+
+        st.markdown("#### " + T(
+            "02 / Abu Dhabi marine monitoring",
+            "02 / الرصد البحري في أبوظبي"
+        ))
+
+        st.write(T(
+            "The Environment Agency – Abu Dhabi operates marine water "
+            "quality monitoring programmes. Its 2025 Annual Report "
+            "describes 11 marine water-quality buoys monitoring 15 "
+            "water-quality parameters, alongside wave-monitoring "
+            "infrastructure and data systems.",
+            "تدير هيئة البيئة – أبوظبي برامج لرصد جودة المياه البحرية. "
+            "ويذكر تقريرها السنوي لعام 2025 وجود 11 عوامة لرصد جودة "
+            "المياه البحرية تقيس 15 مؤشراً لجودة المياه، إلى جانب "
+            "بنية تحتية لرصد الأمواج وأنظمة للبيانات."
+        ))
+
+        st.info(T(
+            "Relevance: Marine monitoring infrastructure already exists "
+            "in Abu Dhabi. Nasma Al-Khayr is not proposed as a replacement "
+            "for EAD's established programme.",
+            "الأهمية: توجد بالفعل بنية تحتية للرصد البحري في أبوظبي. "
+            "ولا يُطرح مشروع نسمة الخير بديلاً عن برنامج هيئة البيئة القائم."
+        ))
+
+        st.markdown(
+            "[Read EAD Annual Report 2025](https://www.ead.gov.ae/-/media/Project/EAD/EAD/English-EAD-Annual-Report-2025.pdf)"
+        )
+
+    with st.container(border=True):
+
+        st.markdown("#### " + T(
+            "03 / Public marine environmental data",
+            "03 / بيانات البيئة البحرية العامة"
+        ))
+
+        st.write(T(
+            "EAD's Environmental Data Platform publishes marine water "
+            "quality information, sampling-site records and environmental "
+            "monitoring datasets for Abu Dhabi's coastal zone.",
+            "تنشر منصة البيانات البيئية التابعة لهيئة البيئة معلومات "
+            "عن جودة المياه البحرية وسجلات مواقع أخذ العينات وبيانات "
+            "الرصد البيئي للمناطق الساحلية في أبوظبي."
+        ))
+
+        st.markdown(
+            "[Explore EAD Marine Water Quality Data](https://edp.ead.ae/map/Catalogue/MWQ)"
+        )
+
+    st.divider()
+
+    st.markdown("### " + T(
+        "Proposed Differentiation",
+        "أوجه التميز المقترحة"
+    ))
+
+    st.write(T(
+        "Our proposed contribution is the combination and local "
+        "application of these monitoring workflows, rather than "
+        "claiming that the underlying sensing technologies are new.",
+        "تتمثل المساهمة المقترحة في الجمع بين مسارات الرصد هذه "
+        "وتطبيقها محلياً، وليس الادعاء بأن تقنيات الاستشعار "
+        "الأساسية جديدة."
+    ))
+
+    differentiation = pd.DataFrame({
+        T("Dimension", "الجانب"): [
+            T("Monitoring scope", "نطاق الرصد"),
+            T("Geographic focus", "النطاق الجغرافي"),
+            T("User interface", "واجهة المستخدم"),
+            T("Validation workflow", "مسار التحقق"),
+            T("Development approach", "منهج التطوير")
+        ],
+        T("Nasma Al-Khayr proposal", "مقترح نسمة الخير"): [
+            T("Agricultural and coastal modules in one platform",
+              "وحدتان زراعية وساحلية ضمن منصة واحدة"),
+            T("Al Dhafra, initially focused on Al Mirfa",
+              "منطقة الظفرة، مع التركيز الأولي على المرفأ"),
+            T("English and Arabic interface",
+              "واجهة باللغتين العربية والإنجليزية"),
+            T("Experimental observations and human verification",
+              "ملاحظات تجريبية وتحقق بشري"),
+            T("Modular student-built prototype",
+              "نموذج أولي طلابي قابل للتطوير بشكل وحدات")
+        ]
+    })
+
+    st.dataframe(
+        differentiation,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.divider()
+
+    st.markdown("### " + T(
+        "Current Development Status",
+        "حالة التطوير الحالية"
+    ))
+
+    st.warning(T(
+        "The current application demonstrates developed software "
+        "interfaces. Live sensor integration, field validation and "
+        "confirmed environmental detection performance remain pending.",
+        "يعرض التطبيق حالياً واجهات برمجية تم تطويرها. ولا يزال "
+        "ربط المستشعرات المباشر والتحقق الميداني وتأكيد أداء الكشف "
+        "البيئي قيد التنفيذ."
+    ))
+
+    st.markdown("### " + T(
+        "Research Sources",
+        "المصادر البحثية"
+    ))
+
+    st.markdown("""
+    1. [McCann, Fraj & Dakheel – Evaluation of the Decagon 5TE Sensor](https://ishs.org/ishs-article/1054_17/)
+
+    2. [Environment Agency – Abu Dhabi Annual Report 2025](https://www.ead.gov.ae/-/media/Project/EAD/EAD/English-EAD-Annual-Report-2025.pdf)
+
+    3. [EAD Environmental Data Platform – Marine Water Quality](https://edp.ead.ae/map/Catalogue/MWQ)
+    """)
+
+    st.caption(T(
+        "Sources describe existing approaches. They do not establish "
+        "that Nasma Al-Khayr has been field-tested or proven superior.",
+        "توضح المصادر الأساليب القائمة، ولا تثبت أن نسمة الخير "
+        "خضع لاختبارات ميدانية أو أنه يتفوق على الأنظمة الحالية."
     ))
 
 
