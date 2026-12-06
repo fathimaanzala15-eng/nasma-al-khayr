@@ -90,57 +90,137 @@ if page == "Overview":
 
     st.subheader("Environmental Monitoring Overview")
 
+    st.write(
+        "An integrated agricultural and coastal monitoring "
+        "prototype focused on Al Dhafra Region, UAE."
+    )
+
+    st.warning(
+        "PROTOTYPE MODE: The dashboard interfaces are developed, "
+        "but live environmental sensor data is not yet connected."
+    )
+
+    # Overall project status
+    st.markdown("### Project Development Status")
+
     col1, col2, col3, col4 = st.columns(4)
 
-    col1.metric("System Mode", "DEMO")
-    col2.metric("FarmGuard", "SIMULATED")
-    col3.metric("CoastGuard", "BUILDING")
-    col4.metric("Target Region", "AL DHAFRA")
+    col1.metric("Project Stage", "Prototype")
+    col2.metric("FarmGuard UI", "Ready")
+    col3.metric("CoastGuard UI", "Ready")
+    col4.metric("Live Sensors", "Offline")
 
     st.markdown("---")
 
-    st.subheader("Project Modules")
+    # Project modules
+    st.markdown("### Our Monitoring Modules")
 
     left, right = st.columns(2)
 
     with left:
         with st.container(border=True):
             st.markdown("### 🌴 FarmGuard")
+
             st.write(
-                "Agricultural monitoring module exploring "
-                "soil electrical conductivity and moisture "
-                "in date-palm farming environments."
+                "Agricultural monitoring through soil "
+                "electrical conductivity (EC) and moisture "
+                "measurements."
             )
-            st.info("Sensor connection and calibration pending.")
+
+            st.success("Dashboard interface developed")
+            st.info("Sensor connection and calibration pending")
 
     with right:
         with st.container(border=True):
             st.markdown("### 🌊 CoastGuard")
+
             st.write(
-                "Coastal monitoring module exploring "
-                "potential fluorescence anomalies and "
-                "unusual boat-related acoustic activity."
+                "Coastal monitoring research exploring "
+                "fluorescence anomalies and unusual "
+                "boat-related acoustic activity."
             )
-            st.info("Proof-of-concept testing pending.")
+
+            st.success("Dashboard interface developed")
+            st.info("Experimental validation pending")
 
     st.markdown("---")
 
-    st.subheader("Project Focus")
+    # Location overview
+    st.markdown("### 📍 Project Focus – Al Mirfa")
 
     st.write(
-        "Nasma Al-Khayr focuses on proposed environmental "
-        "monitoring applications in Al Dhafra Region, "
-        "particularly the Al Mirfa area."
+        "Al Mirfa is the initial geographic focus of our "
+        "proposed agricultural and coastal monitoring work."
+    )
+
+    map_data = pd.DataFrame({
+        "latitude": [24.09616],
+        "longitude": [53.48707]
+    })
+
+    st.map(
+        map_data,
+        latitude="latitude",
+        longitude="longitude",
+        zoom=10,
+        height=300
     )
 
     st.caption(
-        "The project is currently a developing prototype. "
-        "No field-validated environmental findings are claimed."
+        "Reference pin for Al Mirfa town only. "
+        "It does not represent an installed monitoring device."
     )
 
-# -------------------------------------------------
-# FARMGUARD
-# -------------------------------------------------
+    st.markdown("---")
+
+    # Development milestones
+    st.markdown("### Development Milestones")
+
+    milestones = pd.DataFrame({
+        "Milestone": [
+            "Initial dashboard interface",
+            "Al Mirfa reference map",
+            "FarmGuard interface",
+            "CoastGuard interface",
+            "ESP32 sensor integration",
+            "Physical prototype validation",
+            "External user testing"
+        ],
+        "Status": [
+            "Completed",
+            "Completed",
+            "Completed",
+            "Completed",
+            "Pending",
+            "Pending",
+            "Pending"
+        ]
+    })
+
+    st.dataframe(
+        milestones,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("---")
+
+    st.markdown("### Project Information")
+
+    st.write("**Team:** NXTGEN")
+    st.write("**Project:** Nasma Al-Khayr (نسمة الخير)")
+    st.write("**Track:** Environment – Tatweer Hackathon Edition 2")
+
+    st.markdown(
+        "[View our GitHub repository](https://github.com/"
+        "fathimaanzala15-eng/nasma-al-khayr)"
+    )
+
+    st.caption(
+        "All prototype statuses should be updated as actual "
+        "development and validation activities are completed."
+    )
+
 
 elif page == "FarmGuard":
 
