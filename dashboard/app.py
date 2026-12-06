@@ -1,7 +1,9 @@
 
 import streamlit as st
+from datetime import datetime
 import pandas as pd
 import plotly.express as px
+from pathlib import Path
 
 # --------------------------------------------------
 # NASMA AL-KHAYR | نسمة الخير
@@ -582,7 +584,7 @@ pages = {
     "overview": T("Overview", "نظرة عامة"),
     "farmguard": T("FarmGuard", "حارس المزرعة"),
     "coastguard": T("CoastGuard", "حارس الساحل"),
-    "testing": T("Al Dhafra & Testing", "الظفرة والاختبارات")
+    "testing": T("Testing & Evidence", "الاختبارات والأدلة")
 }
 
 if "active_page" not in st.session_state:
@@ -982,14 +984,20 @@ elif page == "coastguard":
 
 elif page == "testing":
 
-    st.subheader(T("Al Dhafra Region & Testing", "منطقة الظفرة والاختبارات"))
+    st.subheader(
+        T("Testing & Evidence Centre", "مركز الاختبارات والأدلة")
+    )
 
-    st.write(T(
-        "Project geographic focus: Al Dhafra Region, particularly Al Mirfa.",
-        "النطاق الجغرافي للمشروع: منطقة الظفرة، وخاصة مدينة المرفأ."
+    st.caption(T(
+        "Document prototype testing, measured results and validation evidence.",
+        "توثيق اختبارات النموذج الأولي والنتائج المقاسة وأدلة التحقق."
     ))
 
-    st.markdown("### 📍 " + T("Al Mirfa Reference Map", "الخريطة المرجعية للمرفأ"))
+    # Project reference location
+    st.markdown("### " + T(
+        "Project Reference Location",
+        "الموقع المرجعي للمشروع"
+    ))
 
     map_data = pd.DataFrame({
         "latitude": [AL_MIRFA_LAT],
@@ -1000,55 +1008,379 @@ elif page == "testing":
         map_data,
         latitude="latitude",
         longitude="longitude",
-        zoom=11,
-        height=400
+        zoom=10,
+        height=260
     )
 
     st.caption(T(
-        "Reference location for Al Mirfa town, not an actual sensor deployment site.",
-        "موقع مرجعي لمدينة المرفأ، وليس موقعاً فعلياً لتركيب المستشعرات."
+        "Reference location of Al Mirfa town, not a confirmed sensor deployment site.",
+        "الموقع المرجعي لمدينة المرفأ، وليس موقعاً مؤكداً لتركيب المستشعرات."
     ))
 
     st.divider()
 
-    st.markdown("### " + T("Prototype Testing Tracker", "متابعة اختبارات النموذج الأولي"))
+    # Local evidence storage
+    project_root = Path(__file__).resolve().parent.parent
+    testing_dir = project_root / "testing"
+    evidence_dir = testing_dir / "evidence"
+    log_path = testing_dir / "test_log.csv"
 
-    test_data = pd.DataFrame({
-        T("Module", "الوحدة"): [
-            "Hardware",
-            "FarmGuard",
-            "CoastGuard",
-            "Dashboard",
-            "External Testing"
-        ],
-        T("Testing Activity", "نشاط الاختبار"): [
-            T("ESP32 and sensor connections", "توصيلات ESP32 والمستشعرات"),
-            T("EC and moisture calibration", "معايرة EC والرطوبة"),
-            T("Controlled coastal experiments", "تجارب ساحلية مضبوطة"),
-            T("Data display and integration", "عرض البيانات والتكامل"),
-            T("Feedback from two external testers", "ملاحظات شخصين للاختبار الخارجي")
-        ],
-        T("Status", "الحالة"): [
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Interface developed", "تم تطوير الواجهة"),
-            T("Pending", "قيد الانتظار")
-        ]
-    })
+    testing_dir.mkdir(parents=True, exist_ok=True)
 
-    st.dataframe(test_data, use_container_width=True, hide_index=True)
+    columns = [
+        "Test ID",
+        "Date",
+        "Module",
+        "Activity",
+        "Location",
+        "Conditions / Inputs",
+        "Expected Behaviour",
+        "Observed Result",
+        "Outcome",
+        "Tester Role",
+        "Evidence File",
+        "Evidence Consent Confirmed",
+        "Recorded At"
+    ]
 
-    st.divider()
+    module_names = {
+        "Hardware": "الأجهزة",
+        "FarmGuard": "حارس المزرعة",
+        "CoastGuard": "حارس الساحل",
+        "Dashboard": "لوحة التحكم",
+        "External testing": "اختبار خارجي"
+    }
 
-    st.markdown("### " + T("Evidence Collection", "جمع الأدلة"))
+    location_names = {
+        "University laboratory": "مختبر الجامعة",
+        "Prepared soil sample": "عينة تربة مجهزة",
+        "Controlled water experiment": "تجربة مياه مضبوطة",
+        "Remote online review": "مراجعة عبر الإنترنت",
+        "Other": "أخرى"
+    }
+
+    role_names = {
+        "Team member": "عضو الفريق",
+        "External tester": "مختبر خارجي",
+        "Academic reviewer": "مراجع أكاديمي",
+        "Local stakeholder": "جهة محلية",
+        "Other": "أخرى"
+    }
+
+    outcome_names = {
+        "Not assessed": "لم يتم التقييم",
+        "Pass": "ناجح",
+        "Partial": "نجاح جزئي",
+        "Fail": "غير ناجح"
+    }
+
+    # Test entry form
+    st.markdown("### " + T(
+        "Record a New Test",
+        "تسجيل اختبار جديد"
+    ))
 
     st.write(T(
-        "Testing videos, permitted photographs, sensor results and stakeholder feedback will be documented as the project develops.",
-        "سيتم توثيق مقاطع الاختبار والصور المصرح بها ونتائج المستشعرات وملاحظات الجهات المعنية مع تقدم المشروع."
+        "Enter the actual conditions and results of a completed experiment.",
+        "أدخل الظروف والنتائج الفعلية لتجربة تم تنفيذها."
     ))
 
-    st.caption("NXTGEN | Nasma Al-Khayr | نسمة الخير")
+    with st.form("evidence_entry_form", clear_on_submit=True):
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            test_date = st.date_input(
+                T("Test date", "تاريخ الاختبار"),
+                value=datetime.now().date()
+            )
+
+            module = st.selectbox(
+                T("Module tested", "الوحدة التي تم اختبارها"),
+                list(module_names.keys()),
+                format_func=lambda x: T(x, module_names[x])
+            )
+
+            activity = st.text_input(
+                T("Test activity / title", "عنوان الاختبار أو النشاط"),
+                placeholder=T(
+                    "Example: EC sensor calibration",
+                    "مثال: معايرة مستشعر EC"
+                )
+            )
+
+            location = st.selectbox(
+                T("Testing environment", "بيئة الاختبار"),
+                list(location_names.keys()),
+                format_func=lambda x: T(x, location_names[x])
+            )
+
+        with col2:
+            tester_role = st.selectbox(
+                T("Tester role (no personal names)", "صفة المختبِر (دون أسماء شخصية)"),
+                list(role_names.keys()),
+                format_func=lambda x: T(x, role_names[x])
+            )
+
+            outcome = st.selectbox(
+                T("Test outcome", "نتيجة الاختبار"),
+                list(outcome_names.keys()),
+                format_func=lambda x: T(x, outcome_names[x])
+            )
+
+        conditions = st.text_area(
+            T("Conditions and inputs", "ظروف الاختبار والمدخلات"),
+            placeholder=T(
+                "Describe the actual test conditions and input values.",
+                "صف ظروف الاختبار الفعلية وقيم المدخلات."
+            )
+        )
+
+        expected = st.text_area(
+            T("Expected behaviour", "السلوك المتوقع"),
+            placeholder=T(
+                "What did you expect the prototype to do?",
+                "ما النتيجة التي توقعت ظهورها من النموذج الأولي؟"
+            )
+        )
+
+        observed = st.text_area(
+            T("Observed result", "النتيجة الفعلية"),
+            placeholder=T(
+                "Record what actually happened, including errors.",
+                "سجّل ما حدث فعلياً، بما في ذلك الأخطاء."
+            )
+        )
+
+        evidence = st.file_uploader(
+            T("Attach evidence (optional)", "إرفاق دليل (اختياري)"),
+            type=["png", "jpg", "jpeg", "pdf", "mp4"],
+            help=T(
+                "Accepted: images, PDF reports and MP4 videos.",
+                "الملفات المقبولة: الصور وتقارير PDF ومقاطع MP4."
+            )
+        )
+
+        consent = st.checkbox(
+            T(
+                "I have permission to store and share this evidence. Any identifiable people have consented.",
+                "لدي إذن بحفظ هذه الأدلة ومشاركتها، وقد وافق الأشخاص الذين يمكن التعرف عليهم على ذلك."
+            )
+        )
+
+        submitted = st.form_submit_button(
+            T("Save Test Record", "حفظ سجل الاختبار"),
+            use_container_width=True
+        )
+
+    if submitted:
+
+        if not activity.strip():
+            st.error(T(
+                "Please enter a test title.",
+                "يرجى إدخال عنوان الاختبار."
+            ))
+
+        elif not observed.strip():
+            st.error(T(
+                "Please record the observed result.",
+                "يرجى تسجيل النتيجة الفعلية."
+            ))
+
+        elif evidence is not None and not consent:
+            st.error(T(
+                "Please confirm permission before storing uploaded evidence.",
+                "يرجى تأكيد الإذن قبل حفظ الأدلة المرفقة."
+            ))
+
+        else:
+
+            timestamp = datetime.now()
+
+            test_id = (
+                "NK-"
+                + test_date.strftime("%Y%m%d")
+                + "-"
+                + timestamp.strftime("%H%M%S")
+            )
+
+            evidence_filename = ""
+
+            if evidence is not None:
+
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+
+                original = Path(evidence.name)
+                safe_stem = "".join(
+                    c for c in original.stem
+                    if c.isalnum() or c in ("-", "_")
+                )[:55] or "evidence"
+
+                evidence_filename = (
+                    test_id + "_" + safe_stem + original.suffix.lower()
+                )
+
+                evidence_path = evidence_dir / evidence_filename
+                evidence_path.write_bytes(evidence.getvalue())
+
+            row = {
+                "Test ID": test_id,
+                "Date": test_date.isoformat(),
+                "Module": module,
+                "Activity": activity.strip(),
+                "Location": location,
+                "Conditions / Inputs": conditions.strip(),
+                "Expected Behaviour": expected.strip(),
+                "Observed Result": observed.strip(),
+                "Outcome": outcome,
+                "Tester Role": tester_role,
+                "Evidence File": evidence_filename,
+                "Evidence Consent Confirmed": (
+                    "Yes" if evidence is not None and consent else "Not applicable"
+                ),
+                "Recorded At": timestamp.isoformat(timespec="seconds")
+            }
+
+            if log_path.exists():
+                existing = pd.read_csv(log_path)
+            else:
+                existing = pd.DataFrame(columns=columns)
+
+            updated = pd.concat(
+                [existing, pd.DataFrame([row])],
+                ignore_index=True
+            )
+
+            updated.to_csv(
+                log_path,
+                index=False,
+                encoding="utf-8-sig"
+            )
+
+            st.success(
+                T(
+                    f"Test record {test_id} saved successfully.",
+                    f"تم حفظ سجل الاختبار {test_id} بنجاح."
+                )
+            )
+
+            st.rerun()
+
+    st.divider()
+
+    # Display saved records
+    st.markdown("### " + T(
+        "Testing Performance",
+        "ملخص الاختبارات"
+    ))
+
+    if log_path.exists():
+        records = pd.read_csv(log_path)
+    else:
+        records = pd.DataFrame(columns=columns)
+
+    total = len(records)
+
+    if total:
+        passed = int((records["Outcome"] == "Pass").sum())
+        partial = int((records["Outcome"] == "Partial").sum())
+        failed = int((records["Outcome"] == "Fail").sum())
+        pending = int((records["Outcome"] == "Not assessed").sum())
+    else:
+        passed = partial = failed = pending = 0
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric(T("Total tests", "إجمالي الاختبارات"), total)
+    c2.metric(T("Passed", "ناجح"), passed)
+    c3.metric(T("Partial", "نجاح جزئي"), partial)
+    c4.metric(T("Failed", "غير ناجح"), failed)
+
+    st.caption(T(
+        f"Not assessed yet: {pending}",
+        f"لم يتم تقييمها بعد: {pending}"
+    ))
+
+    st.markdown("### " + T(
+        "Recorded Test History",
+        "سجل الاختبارات المسجلة"
+    ))
+
+    if records.empty:
+
+        st.info(T(
+            "No test records have been saved yet. Add your first record after conducting an actual test.",
+            "لم يتم حفظ أي سجلات اختبارات بعد. أضف أول سجل بعد إجراء اختبار فعلي."
+        ))
+
+    else:
+
+        display_columns = [
+            "Test ID", "Date", "Module",
+            "Activity", "Outcome", "Tester Role"
+        ]
+
+        display_records = records[display_columns].copy()
+
+        if is_arabic:
+            display_records = display_records.rename(columns={
+                "Test ID": "رقم الاختبار",
+                "Date": "التاريخ",
+                "Module": "الوحدة",
+                "Activity": "النشاط",
+                "Outcome": "النتيجة",
+                "Tester Role": "صفة المختبِر"
+            })
+
+            display_records["النتيجة"] = display_records[
+                "النتيجة"
+            ].map(outcome_names)
+
+            display_records["الوحدة"] = display_records[
+                "الوحدة"
+            ].map(module_names)
+
+            display_records["صفة المختبِر"] = display_records[
+                "صفة المختبِر"
+            ].map(role_names)
+
+        st.dataframe(
+            display_records,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        csv_data = records.to_csv(
+            index=False
+        ).encode("utf-8-sig")
+
+        st.download_button(
+            T("Download testing log (CSV)", "تنزيل سجل الاختبارات (CSV)"),
+            data=csv_data,
+            file_name="nasma_test_log.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        attached = records[
+            records["Evidence File"].fillna("").astype(str).str.len() > 0
+        ]
+
+        st.caption(T(
+            f"Evidence files attached: {len(attached)}",
+            f"ملفات الأدلة المرفقة: {len(attached)}"
+        ))
+
+    st.divider()
+
+    st.info(T(
+        "Evidence is stored in the project's testing/evidence folder. "
+        "Do not upload personal data without consent. Keep all measurements "
+        "and outcomes faithful to the actual experiments.",
+        "يتم حفظ الأدلة في مجلد testing/evidence داخل المشروع. "
+        "لا ترفع بيانات شخصية دون موافقة. يجب أن تعكس جميع القياسات "
+        "والنتائج التجارب الفعلية."
+    ))
 
 
 # ---------------- FOOTER ----------------
