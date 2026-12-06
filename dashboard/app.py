@@ -256,9 +256,24 @@ elif page == "Al Dhafra & Testing":
 
     st.write("Project focus: Al Dhafra Region, particularly Al Mirfa.")
 
-    st.info(
-        "Verified monitoring coordinates have not yet been added. "
-        "The map will be developed after location information is validated."
+    location_data = pd.DataFrame({
+        "latitude": [24.09616],
+        "longitude": [53.48707]
+    })
+
+    st.map(
+        location_data,
+        latitude="latitude",
+        longitude="longitude",
+        zoom=11,
+        height=400,
+        color="#1B7F5A",
+        alt="Reference location of Al Mirfa town in Al Dhafra"
+    )
+
+    st.caption(
+        "Map pin represents the general Al Mirfa town location. "
+        "No physical monitoring device or sensor deployment is claimed."
     )
 
     st.markdown("---")
