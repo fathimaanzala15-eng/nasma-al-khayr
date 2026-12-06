@@ -263,45 +263,147 @@ elif page == "CoastGuard":
     st.subheader("🌊 CoastGuard – Coastal Monitoring")
 
     st.write(
-        "Exploring possible low-cost approaches to coastal "
-        "environmental monitoring."
+        "Exploring coastal environmental monitoring "
+        "approaches for the Al Mirfa area of Al Dhafra."
     )
 
-    col1, col2 = st.columns(2)
-
-    with col1:
-        with st.container(border=True):
-            st.markdown("### Fluorescence Monitoring")
-            st.metric("Monitoring Status", "Testing pending")
-            st.write(
-                "Exploration of unusual fluorescence patterns "
-                "that could require further investigation."
-            )
-
-    with col2:
-        with st.container(border=True):
-            st.markdown("### Acoustic Monitoring")
-            st.metric("Monitoring Status", "Testing pending")
-            st.write(
-                "Exploration of unusual boat-related acoustic "
-                "activity using a suitable sensor."
-            )
-
-    st.info(
-        "No live pollution detection, boat classification or "
-        "marine animal detection is currently validated."
+    st.warning(
+        "PROTOTYPE MODE: No live coastal sensor data is "
+        "currently connected. Detection capabilities have "
+        "not yet been validated."
     )
 
-    st.subheader("Coastal Monitoring Workflow")
+    st.markdown("### Monitoring System Status")
 
-    st.write("1. Collect controlled experimental observations.")
-    st.write("2. Compare observations against a baseline.")
-    st.write("3. Identify potential anomalies for review.")
-    st.write("4. Record results and validation evidence.")
+    col1, col2, col3 = st.columns(3)
 
-# -------------------------------------------------
-# LOCATION AND TESTING
-# -------------------------------------------------
+    col1.metric("Data Source", "NO LIVE DATA")
+    col2.metric("Fluorescence", "TEST PENDING")
+    col3.metric("Acoustic", "TEST PENDING")
+
+    st.markdown("---")
+
+    st.markdown("### 1. Fluorescence Anomaly Monitoring")
+
+    with st.container(border=True):
+
+        st.write(
+            "Explores changes in fluorescence signals that "
+            "may indicate unusual material in coastal water."
+        )
+
+        st.info(
+            "Natural organic matter can also fluoresce. "
+            "An unusual signal is not proof of an oil spill "
+            "and requires further investigation."
+        )
+
+        fluorescence_status = pd.DataFrame({
+            "Testing Activity": [
+                "Establish background fluorescence baseline",
+                "Compare UV-on and UV-off observations",
+                "Perform controlled reference-sample tests",
+                "Check for sustained signal changes",
+                "Arrange human verification of anomalies"
+            ],
+            "Status": [
+                "Pending",
+                "Pending",
+                "Pending",
+                "Pending",
+                "Pending"
+            ]
+        })
+
+        st.dataframe(
+            fluorescence_status,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    st.markdown("---")
+
+    st.markdown("### 2. Acoustic Activity Monitoring")
+
+    with st.container(border=True):
+
+        st.write(
+            "Explores unusual boat-related acoustic activity "
+            "using a suitable sound or contact-sensing setup."
+        )
+
+        st.info(
+            "An unusual acoustic signal does not automatically "
+            "identify a boat or marine animal. Classification "
+            "requires suitable labelled recordings and testing."
+        )
+
+        acoustic_status = pd.DataFrame({
+            "Testing Activity": [
+                "Verify microphone or contact-sensor setup",
+                "Record background environmental sounds",
+                "Collect controlled boat-noise examples",
+                "Compare recordings and acoustic patterns",
+                "Evaluate detection reliability"
+            ],
+            "Status": [
+                "Pending",
+                "Pending",
+                "Pending",
+                "Pending",
+                "Pending"
+            ]
+        })
+
+        st.dataframe(
+            acoustic_status,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    st.markdown("---")
+
+    st.markdown("### Coastal Observation Log")
+
+    st.caption(
+        "Record actual controlled experiment observations "
+        "here after testing. Do not enter simulated values "
+        "as real environmental observations."
+    )
+
+    observation_columns = [
+        "Date and Time",
+        "Observation Location",
+        "Monitoring Type",
+        "Observation",
+        "Verification Status"
+    ]
+
+    observation_log = pd.DataFrame(
+        columns=observation_columns
+    )
+
+    st.dataframe(
+        observation_log,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("---")
+
+    st.markdown("### Detection and Verification Workflow")
+
+    st.write("1. Collect sensor observations.")
+    st.write("2. Compare readings against an established baseline.")
+    st.write("3. Flag unusual patterns for further investigation.")
+    st.write("4. Arrange human verification.")
+    st.write("5. Record confirmed findings and testing evidence.")
+
+    st.warning(
+        "CoastGuard is an experimental monitoring concept. "
+        "It does not currently provide validated automatic "
+        "oil-spill detection, boat classification or dugong detection."
+    )
 
 elif page == "Al Dhafra & Testing":
 
