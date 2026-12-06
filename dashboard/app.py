@@ -147,63 +147,116 @@ elif page == "FarmGuard":
     st.subheader("🌴 FarmGuard – Agricultural Monitoring")
 
     st.write(
-        "Explore soil electrical conductivity (EC) "
-        "and soil moisture indicators."
+        "Monitoring soil electrical conductivity (EC) "
+        "and moisture for agricultural environments."
     )
 
+    st.warning(
+        "DEMO MODE: All readings below are simulated. "
+        "No live farm sensor is connected."
+    )
+
+    # System status
+    st.markdown("### Sensor Status")
+
+    status1, status2, status3 = st.columns(3)
+
+    status1.metric("Data Source", "SIMULATED")
+    status2.metric("Sensor Connection", "OFFLINE")
+    status3.metric("Calibration", "PENDING")
+
+    st.markdown("---")
+
+    # Latest illustrative readings
     latest = farm_data.iloc[-1]
+
+    st.markdown("### Latest Soil Readings")
 
     col1, col2 = st.columns(2)
 
     col1.metric(
-        "Soil EC (demo)",
-        f"{latest['Soil EC (demo)']} dS/m"
+        "Soil Electrical Conductivity (EC)",
+        f"{latest['Soil EC (demo)']:.2f} dS/m"
     )
 
     col2.metric(
-        "Soil Moisture (demo)",
-        f"{latest['Soil Moisture (%)']}%"
+        "Soil Moisture",
+        f"{latest['Soil Moisture (%)']:.1f}%"
     )
 
     st.markdown("---")
 
-    st.subheader("Soil EC Trend")
+    # Historical charts
+    st.markdown("### Monitoring Trends")
 
-    fig_ec = px.line(
+    chart1, chart2 = st.columns(2)
+
+    with chart1:
+        fig_ec = px.line(
+            farm_data,
+            x="Time",
+            y="Soil EC (demo)",
+            markers=True,
+            title="Soil EC Trend"
+        )
+        fig_ec.update_layout(height=320)
+        st.plotly_chart(fig_ec, use_container_width=True)
+
+    with chart2:
+        fig_moisture = px.line(
+            farm_data,
+            x="Time",
+            y="Soil Moisture (%)",
+            markers=True,
+            title="Soil Moisture Trend"
+        )
+        fig_moisture.update_layout(height=320)
+        st.plotly_chart(fig_moisture, use_container_width=True)
+
+    st.markdown("---")
+
+    # Reading history
+    st.markdown("### Reading History")
+
+    st.dataframe(
         farm_data,
-        x="Time",
-        y="Soil EC (demo)",
-        markers=True,
-        title="Illustrative EC Readings"
+        use_container_width=True,
+        hide_index=True
     )
 
-    fig_ec.update_layout(height=350)
+    st.markdown("---")
 
-    st.plotly_chart(fig_ec, use_container_width=True)
+    # Testing and calibration tracker
+    st.markdown("### Sensor Testing & Calibration")
 
-    st.subheader("Soil Moisture Trend")
+    testing = pd.DataFrame({
+        "Testing Activity": [
+            "EC probe verification",
+            "EC calibration with reference standards",
+            "Soil moisture sensor verification",
+            "ESP32 sensor data transmission",
+            "Actual readings recorded"
+        ],
+        "Status": [
+            "Pending",
+            "Pending",
+            "Pending",
+            "Pending",
+            "Pending"
+        ]
+    })
 
-    fig_moisture = px.line(
-        farm_data,
-        x="Time",
-        y="Soil Moisture (%)",
-        markers=True,
-        title="Illustrative Soil Moisture Readings"
+    st.dataframe(
+        testing,
+        use_container_width=True,
+        hide_index=True
     )
 
-    fig_moisture.update_layout(height=350)
-
-    st.plotly_chart(fig_moisture, use_container_width=True)
-
-    st.warning(
-        "These are simulated readings, not actual measurements. "
-        "Salinity-risk thresholds and irrigation recommendations "
-        "must wait for appropriate sensor calibration and validation."
+    st.info(
+        "Salinity-risk interpretation and irrigation recommendations "
+        "will only be added after appropriate sensor calibration "
+        "and validation. Moisture readings alone do not measure salinity."
     )
-
-# -------------------------------------------------
-# COASTGUARD
-# -------------------------------------------------
 
 elif page == "CoastGuard":
 
