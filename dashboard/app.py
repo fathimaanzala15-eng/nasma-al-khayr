@@ -3,159 +3,205 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-# -------------------------------------------------
-# NASMA AL-KHAYR - ENVIRONMENTAL MONITORING
-# Version 0.1 - Prototype dashboard
-# -------------------------------------------------
+# --------------------------------------------------
+# NASMA AL-KHAYR | نسمة الخير
+# NXTGEN - Environmental Monitoring Platform
+# Bilingual prototype dashboard
+# --------------------------------------------------
 
 st.set_page_config(
-    page_title="Nasma Al-Khayr | Environmental Monitor",
+    page_title="نسمة الخير | NASMA AL-KHAYR",
     page_icon="🌱",
     layout="wide"
 )
 
-# Dashboard styling
-st.markdown("""
+# ---------------- LANGUAGE SELECTOR ----------------
+
+st.sidebar.markdown("### 🌐 Language / اللغة")
+
+language = st.sidebar.radio(
+    "Choose language",
+    ["English", "العربية"],
+    horizontal=True,
+    label_visibility="collapsed"
+)
+
+is_arabic = language == "العربية"
+
+
+def T(english, arabic):
+    """Return text in the selected language."""
+    return arabic if is_arabic else english
+
+
+# ---------------- RTL / LTR DESIGN ----------------
+
+direction = "rtl" if is_arabic else "ltr"
+alignment = "right" if is_arabic else "left"
+
+st.markdown(f"""
 <style>
-    .block-container {
+    .block-container {{
         padding-top: 2rem;
-        max-width: 1250px;
-    }
-    .hero {
+        max-width: 1300px;
+    }}
+
+    .stApp {{
+        direction: {direction};
+    }}
+
+    section[data-testid="stSidebar"] {{
+        direction: {direction};
+    }}
+
+    .stMarkdown,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"] {{
+        text-align: {alignment};
+    }}
+
+    .hero {{
+        background: linear-gradient(110deg, #123d35, #22745c);
         padding: 25px;
         border-radius: 15px;
-        background: linear-gradient(110deg, #123d35, #22745c);
         color: white;
         margin-bottom: 20px;
-    }
-    .hero h1 {
+        direction: {direction};
+        text-align: {alignment};
+    }}
+
+    .hero h1 {{
         color: white;
-        margin-bottom: 5px;
-    }
+    }}
+
+    .hero p {{
+        color: white;
+    }}
 </style>
 """, unsafe_allow_html=True)
 
-# -------------------------------------------------
-# DEMONSTRATION DATA
-# These are NOT real sensor measurements.
-# Replace after physical sensor testing.
-# -------------------------------------------------
+
+# ---------------- PROJECT DATA ----------------
 
 farm_data = pd.DataFrame({
     "Time": ["08:00", "09:00", "10:00", "11:00", "12:00"],
-    "Soil EC (demo)": [2.4, 2.6, 2.8, 3.1, 3.0],
-    "Soil Moisture (%)": [34, 33, 32, 30, 31]
+    "Soil EC": [2.4, 2.6, 2.8, 3.1, 3.0],
+    "Soil Moisture": [34, 33, 32, 30, 31]
 })
 
-# -------------------------------------------------
-# HEADER
-# -------------------------------------------------
+AL_MIRFA_LAT = 24.09616
+AL_MIRFA_LON = 53.48707
 
-st.markdown("""
-<div class="hero">
-    <h1>🌱 NASMA AL-KHAYR</h1>
-    <p>Environmental Monitoring Platform | Al Dhafra, UAE</p>
-    <p>Integrated Agricultural & Coastal Monitoring Prototype</p>
-</div>
-""", unsafe_allow_html=True)
 
-st.warning(
-    "DEMO MODE: All displayed readings are simulated examples. "
-    "No live sensor data is currently connected."
+# ---------------- NAVIGATION ----------------
+
+pages = {
+    "overview": T("Overview", "نظرة عامة"),
+    "farmguard": T("FarmGuard", "حارس المزرعة"),
+    "coastguard": T("CoastGuard", "حارس الساحل"),
+    "testing": T("Al Dhafra & Testing", "الظفرة والاختبارات")
+}
+
+selected_page = st.sidebar.radio(
+    T("NAVIGATION", "القائمة الرئيسية"),
+    list(pages.values())
 )
 
-# -------------------------------------------------
-# NAVIGATION
-# -------------------------------------------------
-
-page = st.sidebar.radio(
-    "NAVIGATION",
-    [
-        "Overview",
-        "FarmGuard",
-        "CoastGuard",
-        "Al Dhafra & Testing"
-    ]
+page = next(
+    key for key, value in pages.items()
+    if value == selected_page
 )
 
 st.sidebar.markdown("---")
-st.sidebar.caption("NXTGEN | Tatweer Hackathon Edition 2")
-st.sidebar.caption("Prototype Version 0.1")
+st.sidebar.caption("NXTGEN | Nasma Al-Khayr")
+st.sidebar.caption(
+    T("Tatweer Hackathon Edition 2", "تحدي تطوير للابتكار - النسخة الثانية")
+)
 
-# -------------------------------------------------
-# OVERVIEW
-# -------------------------------------------------
 
-if page == "Overview":
+# ---------------- MAIN HEADER ----------------
 
-    st.subheader("Environmental Monitoring Overview")
+st.markdown("""
+<div class="hero">
+    <h1>نسمة الخير | NASMA AL-KHAYR</h1>
+    <p>🌱 Environmental Monitoring Platform</p>
+</div>
+""", unsafe_allow_html=True)
 
-    st.write(
-        "An integrated agricultural and coastal monitoring "
-        "prototype focused on Al Dhafra Region, UAE."
+st.caption(
+    T(
+        "Focused on agricultural and coastal monitoring in Al Dhafra, UAE.",
+        "منصة تركز على الرصد الزراعي والساحلي في منطقة الظفرة، الإمارات العربية المتحدة."
     )
+)
 
-    st.warning(
-        "PROTOTYPE MODE: The dashboard interfaces are developed, "
-        "but live environmental sensor data is not yet connected."
-    )
 
-    # Overall project status
-    st.markdown("### Project Development Status")
+# ==================================================
+# 1. OVERVIEW
+# ==================================================
 
-    col1, col2, col3, col4 = st.columns(4)
+if page == "overview":
 
-    col1.metric("Project Stage", "Prototype")
-    col2.metric("FarmGuard UI", "Ready")
-    col3.metric("CoastGuard UI", "Ready")
-    col4.metric("Live Sensors", "Offline")
+    st.subheader(T("Environmental Monitoring Overview", "نظرة عامة على الرصد البيئي"))
 
-    st.markdown("---")
+    st.write(T(
+        "An integrated environmental monitoring prototype for Al Dhafra Region.",
+        "نموذج أولي متكامل للرصد البيئي في منطقة الظفرة."
+    ))
 
-    # Project modules
-    st.markdown("### Our Monitoring Modules")
+    st.warning(T(
+        "PROTOTYPE MODE: Live environmental sensor data is not connected yet.",
+        "وضع النموذج الأولي: لم يتم ربط مستشعرات البيانات البيئية المباشرة حتى الآن."
+    ))
+
+    st.markdown("### " + T("Project Development Status", "حالة تطوير المشروع"))
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric(T("Project Stage", "مرحلة المشروع"), T("Prototype", "نموذج أولي"))
+    c2.metric(T("FarmGuard Interface", "واجهة حارس المزرعة"), T("Ready", "جاهزة"))
+    c3.metric(T("CoastGuard Interface", "واجهة حارس الساحل"), T("Ready", "جاهزة"))
+    c4.metric(T("Live Sensors", "المستشعرات المباشرة"), T("Offline", "غير متصلة"))
+
+    st.divider()
+
+    st.markdown("### " + T("Our Monitoring Modules", "وحدات الرصد"))
 
     left, right = st.columns(2)
 
     with left:
         with st.container(border=True):
-            st.markdown("### 🌴 FarmGuard")
-
-            st.write(
-                "Agricultural monitoring through soil "
-                "electrical conductivity (EC) and moisture "
-                "measurements."
-            )
-
-            st.success("Dashboard interface developed")
-            st.info("Sensor connection and calibration pending")
+            st.markdown("### 🌴 FarmGuard | حارس المزرعة")
+            st.write(T(
+                "Agricultural monitoring using soil electrical conductivity (EC) and moisture measurements.",
+                "الرصد الزراعي باستخدام قياسات التوصيل الكهربائي للتربة (EC) ورطوبتها."
+            ))
+            st.success(T("Dashboard interface developed", "تم تطوير واجهة لوحة التحكم"))
+            st.info(T("Sensor connection and calibration pending", "ربط المستشعرات ومعايرتها قيد الانتظار"))
 
     with right:
         with st.container(border=True):
-            st.markdown("### 🌊 CoastGuard")
+            st.markdown("### 🌊 CoastGuard | حارس الساحل")
+            st.write(T(
+                "Coastal monitoring research exploring fluorescence anomalies and unusual boat-related acoustic activity.",
+                "بحث في الرصد الساحلي لاستكشاف أنماط التألق غير المعتادة والنشاط الصوتي غير المألوف المرتبط بالقوارب."
+            ))
+            st.success(T("Dashboard interface developed", "تم تطوير واجهة لوحة التحكم"))
+            st.info(T("Experimental validation pending", "التحقق التجريبي قيد الانتظار"))
 
-            st.write(
-                "Coastal monitoring research exploring "
-                "fluorescence anomalies and unusual "
-                "boat-related acoustic activity."
-            )
+    st.divider()
 
-            st.success("Dashboard interface developed")
-            st.info("Experimental validation pending")
+    st.markdown("### 📍 " + T("Project Focus – Al Mirfa", "موقع المشروع – المرفأ"))
 
-    st.markdown("---")
-
-    # Location overview
-    st.markdown("### 📍 Project Focus – Al Mirfa")
-
-    st.write(
-        "Al Mirfa is the initial geographic focus of our "
-        "proposed agricultural and coastal monitoring work."
-    )
+    st.write(T(
+        "Al Mirfa is the initial geographic focus of our proposed monitoring work.",
+        "تُعد مدينة المرفأ الموقع الجغرافي الأولي لأعمال الرصد المقترحة."
+    ))
 
     map_data = pd.DataFrame({
-        "latitude": [24.09616],
-        "longitude": [53.48707]
+        "latitude": [AL_MIRFA_LAT],
+        "longitude": [AL_MIRFA_LON]
     })
 
     st.map(
@@ -166,396 +212,352 @@ if page == "Overview":
         height=300
     )
 
-    st.caption(
-        "Reference pin for Al Mirfa town only. "
-        "It does not represent an installed monitoring device."
-    )
+    st.caption(T(
+        "Reference location only. This pin does not represent an installed sensor.",
+        "الموقع مرجعي فقط، ولا تمثل هذه العلامة موقع مستشعر تم تركيبه."
+    ))
 
-    st.markdown("---")
+    st.divider()
 
-    # Development milestones
-    st.markdown("### Development Milestones")
+    st.markdown("### " + T("Development Milestones", "مراحل تطوير المشروع"))
 
     milestones = pd.DataFrame({
-        "Milestone": [
-            "Initial dashboard interface",
-            "Al Mirfa reference map",
-            "FarmGuard interface",
-            "CoastGuard interface",
-            "ESP32 sensor integration",
-            "Physical prototype validation",
-            "External user testing"
+        T("Milestone", "المرحلة"): [
+            T("Initial dashboard interface", "واجهة لوحة التحكم الأولية"),
+            T("Al Mirfa reference map", "خريطة المرفأ المرجعية"),
+            T("FarmGuard interface", "واجهة حارس المزرعة"),
+            T("CoastGuard interface", "واجهة حارس الساحل"),
+            T("ESP32 sensor integration", "ربط مستشعرات ESP32"),
+            T("Physical prototype validation", "التحقق من النموذج الأولي المادي"),
+            T("External user testing", "اختبار المستخدمين الخارجيين")
         ],
-        "Status": [
-            "Completed",
-            "Completed",
-            "Completed",
-            "Completed",
-            "Pending",
-            "Pending",
-            "Pending"
+        T("Status", "الحالة"): [
+            T("Completed", "مكتمل"),
+            T("Completed", "مكتمل"),
+            T("Completed", "مكتمل"),
+            T("Completed", "مكتمل"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار")
         ]
     })
 
-    st.dataframe(
-        milestones,
-        use_container_width=True,
-        hide_index=True
-    )
+    st.dataframe(milestones, use_container_width=True, hide_index=True)
 
-    st.markdown("---")
-
-    st.markdown("### Project Information")
-
-    st.write("**Team:** NXTGEN")
-    st.write("**Project:** Nasma Al-Khayr (نسمة الخير)")
-    st.write("**Track:** Environment – Tatweer Hackathon Edition 2")
+    st.markdown("### " + T("Project Information", "معلومات المشروع"))
+    st.write("**" + T("Team", "الفريق") + ":** NXTGEN")
+    st.write("**" + T("Project", "المشروع") + ":** Nasma Al-Khayr (نسمة الخير)")
+    st.write("**" + T("Track", "المسار") + ":** " + T("Environment", "البيئة"))
 
     st.markdown(
-        "[View our GitHub repository](https://github.com/"
-        "fathimaanzala15-eng/nasma-al-khayr)"
-    )
-
-    st.caption(
-        "All prototype statuses should be updated as actual "
-        "development and validation activities are completed."
+        "[ " + T("View our GitHub repository", "عرض مستودع المشروع على GitHub") +
+        " ](https://github.com/fathimaanzala15-eng/nasma-al-khayr)"
     )
 
 
-elif page == "FarmGuard":
+# ==================================================
+# 2. FARMGUARD
+# ==================================================
 
-    st.subheader("🌴 FarmGuard – Agricultural Monitoring")
+elif page == "farmguard":
 
-    st.write(
-        "Monitoring soil electrical conductivity (EC) "
-        "and moisture for agricultural environments."
-    )
+    st.subheader(T("🌴 FarmGuard – Agricultural Monitoring", "🌴 حارس المزرعة – الرصد الزراعي"))
 
-    st.warning(
-        "DEMO MODE: All readings below are simulated. "
-        "No live farm sensor is connected."
-    )
+    st.write(T(
+        "Monitoring soil electrical conductivity (EC) and moisture.",
+        "رصد التوصيل الكهربائي للتربة (EC) ومستوى رطوبتها."
+    ))
 
-    # System status
-    st.markdown("### Sensor Status")
+    st.warning(T(
+        "DEMO MODE: All displayed readings are simulated examples, not actual farm measurements.",
+        "وضع العرض التجريبي: جميع القراءات المعروضة أمثلة محاكاة وليست قياسات فعلية من مزرعة."
+    ))
 
-    status1, status2, status3 = st.columns(3)
+    st.markdown("### " + T("Sensor Status", "حالة المستشعرات"))
 
-    status1.metric("Data Source", "SIMULATED")
-    status2.metric("Sensor Connection", "OFFLINE")
-    status3.metric("Calibration", "PENDING")
+    a, b, c = st.columns(3)
 
-    st.markdown("---")
+    a.metric(T("Data Source", "مصدر البيانات"), T("Simulated", "محاكاة"))
+    b.metric(T("Sensor Connection", "اتصال المستشعر"), T("Offline", "غير متصل"))
+    c.metric(T("Calibration", "المعايرة"), T("Pending", "قيد الانتظار"))
 
-    # Latest illustrative readings
+    st.divider()
+
     latest = farm_data.iloc[-1]
 
-    st.markdown("### Latest Soil Readings")
+    st.markdown("### " + T("Latest Soil Readings", "أحدث قراءات التربة"))
+
+    x, y = st.columns(2)
+
+    x.metric(
+        T("Soil Electrical Conductivity (EC)", "التوصيل الكهربائي للتربة (EC)"),
+        f"{latest['Soil EC']:.2f} dS/m"
+    )
+
+    y.metric(
+        T("Soil Moisture", "رطوبة التربة"),
+        f"{latest['Soil Moisture']}%"
+    )
+
+    st.divider()
+
+    st.markdown("### " + T("Monitoring Trends", "اتجاهات القياسات"))
+
+    chart_data = farm_data.rename(columns={
+        "Time": T("Time", "الوقت"),
+        "Soil EC": T("Soil EC", "التوصيل الكهربائي للتربة"),
+        "Soil Moisture": T("Soil Moisture", "رطوبة التربة")
+    })
 
     col1, col2 = st.columns(2)
 
-    col1.metric(
-        "Soil Electrical Conductivity (EC)",
-        f"{latest['Soil EC (demo)']:.2f} dS/m"
-    )
-
-    col2.metric(
-        "Soil Moisture",
-        f"{latest['Soil Moisture (%)']:.1f}%"
-    )
-
-    st.markdown("---")
-
-    # Historical charts
-    st.markdown("### Monitoring Trends")
-
-    chart1, chart2 = st.columns(2)
-
-    with chart1:
+    with col1:
         fig_ec = px.line(
-            farm_data,
-            x="Time",
-            y="Soil EC (demo)",
+            chart_data,
+            x=T("Time", "الوقت"),
+            y=T("Soil EC", "التوصيل الكهربائي للتربة"),
             markers=True,
-            title="Soil EC Trend"
+            title=T("Soil EC Trend", "اتجاه التوصيل الكهربائي للتربة")
         )
         fig_ec.update_layout(height=320)
         st.plotly_chart(fig_ec, use_container_width=True)
 
-    with chart2:
+    with col2:
         fig_moisture = px.line(
-            farm_data,
-            x="Time",
-            y="Soil Moisture (%)",
+            chart_data,
+            x=T("Time", "الوقت"),
+            y=T("Soil Moisture", "رطوبة التربة"),
             markers=True,
-            title="Soil Moisture Trend"
+            title=T("Soil Moisture Trend", "اتجاه رطوبة التربة")
         )
         fig_moisture.update_layout(height=320)
         st.plotly_chart(fig_moisture, use_container_width=True)
 
-    st.markdown("---")
+    st.markdown("### " + T("Reading History", "سجل القراءات"))
 
-    # Reading history
-    st.markdown("### Reading History")
+    st.dataframe(chart_data, use_container_width=True, hide_index=True)
 
-    st.dataframe(
-        farm_data,
-        use_container_width=True,
-        hide_index=True
-    )
+    st.divider()
 
-    st.markdown("---")
-
-    # Testing and calibration tracker
-    st.markdown("### Sensor Testing & Calibration")
+    st.markdown("### " + T("Sensor Testing & Calibration", "اختبار المستشعرات ومعايرتها"))
 
     testing = pd.DataFrame({
-        "Testing Activity": [
-            "EC probe verification",
-            "EC calibration with reference standards",
-            "Soil moisture sensor verification",
-            "ESP32 sensor data transmission",
-            "Actual readings recorded"
+        T("Testing Activity", "نشاط الاختبار"): [
+            T("EC probe verification", "التحقق من مسبار EC"),
+            T("EC calibration with reference standards", "معايرة EC باستخدام محاليل مرجعية"),
+            T("Soil moisture sensor verification", "التحقق من مستشعر رطوبة التربة"),
+            T("ESP32 data transmission", "نقل البيانات عبر ESP32"),
+            T("Actual readings recorded", "تسجيل قراءات فعلية")
         ],
-        "Status": [
-            "Pending",
-            "Pending",
-            "Pending",
-            "Pending",
-            "Pending"
+        T("Status", "الحالة"): [
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار")
         ]
     })
 
-    st.dataframe(
-        testing,
-        use_container_width=True,
-        hide_index=True
-    )
+    st.dataframe(testing, use_container_width=True, hide_index=True)
 
-    st.info(
-        "Salinity-risk interpretation and irrigation recommendations "
-        "will only be added after appropriate sensor calibration "
-        "and validation. Moisture readings alone do not measure salinity."
-    )
+    st.info(T(
+        "Soil moisture alone does not measure salinity. Salinity-risk interpretation requires suitable EC calibration and validation.",
+        "رطوبة التربة وحدها لا تقيس الملوحة. يتطلب تفسير مخاطر الملوحة معايرة مناسبة لمستشعر EC والتحقق من النتائج."
+    ))
 
-elif page == "CoastGuard":
 
-    st.subheader("🌊 CoastGuard – Coastal Monitoring")
+# ==================================================
+# 3. COASTGUARD
+# ==================================================
 
-    st.write(
-        "Exploring coastal environmental monitoring "
-        "approaches for the Al Mirfa area of Al Dhafra."
-    )
+elif page == "coastguard":
 
-    st.warning(
-        "PROTOTYPE MODE: No live coastal sensor data is "
-        "currently connected. Detection capabilities have "
-        "not yet been validated."
-    )
+    st.subheader(T("🌊 CoastGuard – Coastal Monitoring", "🌊 حارس الساحل – الرصد الساحلي"))
 
-    st.markdown("### Monitoring System Status")
+    st.write(T(
+        "Exploring coastal monitoring approaches for the Al Mirfa area.",
+        "استكشاف أساليب الرصد الساحلي في منطقة المرفأ."
+    ))
 
-    col1, col2, col3 = st.columns(3)
+    st.warning(T(
+        "PROTOTYPE MODE: No live coastal sensor data is connected. Detection capabilities are not yet validated.",
+        "وضع النموذج الأولي: لا توجد بيانات مباشرة من مستشعرات ساحلية. لم يتم التحقق من قدرات الكشف بعد."
+    ))
 
-    col1.metric("Data Source", "NO LIVE DATA")
-    col2.metric("Fluorescence", "TEST PENDING")
-    col3.metric("Acoustic", "TEST PENDING")
+    st.markdown("### " + T("Monitoring System Status", "حالة نظام الرصد"))
 
-    st.markdown("---")
+    a, b, c = st.columns(3)
 
-    st.markdown("### 1. Fluorescence Anomaly Monitoring")
+    a.metric(T("Data Source", "مصدر البيانات"), T("No live data", "لا توجد بيانات مباشرة"))
+    b.metric(T("Fluorescence", "التألق"), T("Testing pending", "الاختبار قيد الانتظار"))
+    c.metric(T("Acoustic", "الصوتيات"), T("Testing pending", "الاختبار قيد الانتظار"))
 
-    with st.container(border=True):
+    st.divider()
 
-        st.write(
-            "Explores changes in fluorescence signals that "
-            "may indicate unusual material in coastal water."
-        )
-
-        st.info(
-            "Natural organic matter can also fluoresce. "
-            "An unusual signal is not proof of an oil spill "
-            "and requires further investigation."
-        )
-
-        fluorescence_status = pd.DataFrame({
-            "Testing Activity": [
-                "Establish background fluorescence baseline",
-                "Compare UV-on and UV-off observations",
-                "Perform controlled reference-sample tests",
-                "Check for sustained signal changes",
-                "Arrange human verification of anomalies"
-            ],
-            "Status": [
-                "Pending",
-                "Pending",
-                "Pending",
-                "Pending",
-                "Pending"
-            ]
-        })
-
-        st.dataframe(
-            fluorescence_status,
-            use_container_width=True,
-            hide_index=True
-        )
-
-    st.markdown("---")
-
-    st.markdown("### 2. Acoustic Activity Monitoring")
+    st.markdown("### " + T("1. Fluorescence Anomaly Monitoring", "1. رصد أنماط التألق غير المعتادة"))
 
     with st.container(border=True):
 
-        st.write(
-            "Explores unusual boat-related acoustic activity "
-            "using a suitable sound or contact-sensing setup."
-        )
+        st.write(T(
+            "Explores changes in fluorescence signals that may indicate unusual material in coastal water.",
+            "استكشاف التغيرات في إشارات التألق التي قد تشير إلى وجود مواد غير معتادة في المياه الساحلية."
+        ))
 
-        st.info(
-            "An unusual acoustic signal does not automatically "
-            "identify a boat or marine animal. Classification "
-            "requires suitable labelled recordings and testing."
-        )
+        st.info(T(
+            "Natural organic matter can also fluoresce. An unusual signal is not proof of an oil spill and requires investigation.",
+            "يمكن للمواد العضوية الطبيعية أن تُصدر إشارات تألق أيضاً. ولا تُعد الإشارة غير المعتادة دليلاً قاطعاً على وجود تسرب نفطي، بل تتطلب التحقق."
+        ))
 
-        acoustic_status = pd.DataFrame({
-            "Testing Activity": [
-                "Verify microphone or contact-sensor setup",
-                "Record background environmental sounds",
-                "Collect controlled boat-noise examples",
-                "Compare recordings and acoustic patterns",
-                "Evaluate detection reliability"
+        fluorescence = pd.DataFrame({
+            T("Testing Activity", "نشاط الاختبار"): [
+                T("Establish background baseline", "تحديد خط الأساس الطبيعي"),
+                T("Compare UV-on and UV-off observations", "مقارنة الملاحظات عند تشغيل الأشعة فوق البنفسجية وإيقافها"),
+                T("Conduct controlled sample tests", "إجراء اختبارات على عينات مضبوطة"),
+                T("Check sustained signal changes", "فحص التغيرات المستمرة في الإشارة"),
+                T("Arrange human verification", "ترتيب التحقق البشري")
             ],
-            "Status": [
-                "Pending",
-                "Pending",
-                "Pending",
-                "Pending",
-                "Pending"
-            ]
+            T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
         })
 
-        st.dataframe(
-            acoustic_status,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(fluorescence, use_container_width=True, hide_index=True)
 
-    st.markdown("---")
+    st.divider()
 
-    st.markdown("### Coastal Observation Log")
+    st.markdown("### " + T("2. Acoustic Activity Monitoring", "2. رصد النشاط الصوتي"))
 
-    st.caption(
-        "Record actual controlled experiment observations "
-        "here after testing. Do not enter simulated values "
-        "as real environmental observations."
-    )
+    with st.container(border=True):
 
-    observation_columns = [
-        "Date and Time",
-        "Observation Location",
-        "Monitoring Type",
-        "Observation",
-        "Verification Status"
-    ]
+        st.write(T(
+            "Explores unusual boat-related acoustic activity using a suitable sensing setup.",
+            "استكشاف النشاط الصوتي غير المعتاد المرتبط بالقوارب باستخدام نظام استشعار مناسب."
+        ))
 
-    observation_log = pd.DataFrame(
-        columns=observation_columns
-    )
+        st.info(T(
+            "An unusual acoustic signal does not automatically identify a boat or marine animal. Classification requires suitable recordings and testing.",
+            "لا تعني الإشارة الصوتية غير المعتادة تلقائياً تحديد قارب أو حيوان بحري. ويتطلب التصنيف تسجيلات واختبارات مناسبة."
+        ))
 
-    st.dataframe(
-        observation_log,
-        use_container_width=True,
-        hide_index=True
-    )
+        acoustic = pd.DataFrame({
+            T("Testing Activity", "نشاط الاختبار"): [
+                T("Verify sensor setup", "التحقق من إعداد المستشعر"),
+                T("Record background environmental sounds", "تسجيل الأصوات البيئية الخلفية"),
+                T("Collect controlled boat-noise examples", "جمع عينات مضبوطة من أصوات القوارب"),
+                T("Compare acoustic patterns", "مقارنة الأنماط الصوتية"),
+                T("Evaluate detection reliability", "تقييم موثوقية الكشف")
+            ],
+            T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
+        })
 
-    st.markdown("---")
+        st.dataframe(acoustic, use_container_width=True, hide_index=True)
 
-    st.markdown("### Detection and Verification Workflow")
+    st.divider()
 
-    st.write("1. Collect sensor observations.")
-    st.write("2. Compare readings against an established baseline.")
-    st.write("3. Flag unusual patterns for further investigation.")
-    st.write("4. Arrange human verification.")
-    st.write("5. Record confirmed findings and testing evidence.")
+    st.markdown("### " + T("Coastal Observation Log", "سجل الملاحظات الساحلية"))
 
-    st.warning(
-        "CoastGuard is an experimental monitoring concept. "
-        "It does not currently provide validated automatic "
-        "oil-spill detection, boat classification or dugong detection."
-    )
+    st.caption(T(
+        "Record actual controlled experiment observations here after testing.",
+        "سجّل هنا ملاحظات التجارب الفعلية بعد إجراء الاختبارات."
+    ))
 
-elif page == "Al Dhafra & Testing":
+    observation_log = pd.DataFrame(columns=[
+        T("Date and Time", "التاريخ والوقت"),
+        T("Observation Location", "موقع الملاحظة"),
+        T("Monitoring Type", "نوع الرصد"),
+        T("Observation", "الملاحظة"),
+        T("Verification Status", "حالة التحقق")
+    ])
 
-    st.subheader("📍 Al Dhafra Region")
+    st.dataframe(observation_log, use_container_width=True, hide_index=True)
 
-    st.write("Project focus: Al Dhafra Region, particularly Al Mirfa.")
+    st.warning(T(
+        "CoastGuard does not currently provide validated automatic oil-spill detection, boat classification or dugong detection.",
+        "لا يوفر حارس الساحل حالياً كشفاً آلياً معتمداً للتسربات النفطية أو تصنيف القوارب أو كشف حيوان الأطوم."
+    ))
 
-    location_data = pd.DataFrame({
-        "latitude": [24.09616],
-        "longitude": [53.48707]
+
+# ==================================================
+# 4. AL DHAFRA & TESTING
+# ==================================================
+
+elif page == "testing":
+
+    st.subheader(T("Al Dhafra Region & Testing", "منطقة الظفرة والاختبارات"))
+
+    st.write(T(
+        "Project geographic focus: Al Dhafra Region, particularly Al Mirfa.",
+        "النطاق الجغرافي للمشروع: منطقة الظفرة، وخاصة مدينة المرفأ."
+    ))
+
+    st.markdown("### 📍 " + T("Al Mirfa Reference Map", "الخريطة المرجعية للمرفأ"))
+
+    map_data = pd.DataFrame({
+        "latitude": [AL_MIRFA_LAT],
+        "longitude": [AL_MIRFA_LON]
     })
 
     st.map(
-        location_data,
+        map_data,
         latitude="latitude",
         longitude="longitude",
         zoom=11,
-        height=400,
-        color="#1B7F5A",
-        alt="Reference location of Al Mirfa town in Al Dhafra"
+        height=400
     )
 
-    st.caption(
-        "Map pin represents the general Al Mirfa town location. "
-        "No physical monitoring device or sensor deployment is claimed."
-    )
+    st.caption(T(
+        "Reference location for Al Mirfa town, not an actual sensor deployment site.",
+        "موقع مرجعي لمدينة المرفأ، وليس موقعاً فعلياً لتركيب المستشعرات."
+    ))
 
-    st.markdown("---")
+    st.divider()
 
-    st.subheader("Prototype Testing Tracker")
+    st.markdown("### " + T("Prototype Testing Tracker", "متابعة اختبارات النموذج الأولي"))
 
     test_data = pd.DataFrame({
-        "Module": [
+        T("Module", "الوحدة"): [
             "Hardware",
             "FarmGuard",
             "CoastGuard",
             "Dashboard",
             "External Testing"
         ],
-        "Testing Activity": [
-            "ESP32 and sensor connection",
-            "EC and moisture calibration",
-            "Controlled coastal experiments",
-            "Data display and integration",
-            "Feedback from two external testers"
+        T("Testing Activity", "نشاط الاختبار"): [
+            T("ESP32 and sensor connections", "توصيلات ESP32 والمستشعرات"),
+            T("EC and moisture calibration", "معايرة EC والرطوبة"),
+            T("Controlled coastal experiments", "تجارب ساحلية مضبوطة"),
+            T("Data display and integration", "عرض البيانات والتكامل"),
+            T("Feedback from two external testers", "ملاحظات شخصين للاختبار الخارجي")
         ],
-        "Status": [
-            "Pending",
-            "Pending",
-            "Pending",
-            "In development",
-            "Pending"
+        T("Status", "الحالة"): [
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Pending", "قيد الانتظار"),
+            T("Interface developed", "تم تطوير الواجهة"),
+            T("Pending", "قيد الانتظار")
         ]
     })
 
-    st.dataframe(
-        test_data,
-        use_container_width=True,
-        hide_index=True
+    st.dataframe(test_data, use_container_width=True, hide_index=True)
+
+    st.divider()
+
+    st.markdown("### " + T("Evidence Collection", "جمع الأدلة"))
+
+    st.write(T(
+        "Testing videos, permitted photographs, sensor results and stakeholder feedback will be documented as the project develops.",
+        "سيتم توثيق مقاطع الاختبار والصور المصرح بها ونتائج المستشعرات وملاحظات الجهات المعنية مع تقدم المشروع."
+    ))
+
+    st.caption("NXTGEN | Nasma Al-Khayr | نسمة الخير")
+
+
+# ---------------- FOOTER ----------------
+
+st.divider()
+
+st.caption(
+    T(
+        "NXTGEN | Nasma Al-Khayr | Tatweer Hackathon Edition 2",
+        "NXTGEN | نسمة الخير | تحدي تطوير للابتكار - النسخة الثانية"
     )
-
-    st.markdown("---")
-
-    st.subheader("Evidence Collection")
-
-    st.write(
-        "Testing videos, photographs (with permission), "
-        "sensor results and stakeholder feedback will be "
-        "recorded as the prototype develops."
-    )
-
-    st.caption(
-        "NXTGEN | Nasma Al-Khayr | Tatweer Hackathon Edition 2"
-    )
+)
 
