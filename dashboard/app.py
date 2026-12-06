@@ -82,6 +82,392 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 
+
+# PROFESSIONAL MODULE ICONS
+st.markdown("""
+<style>
+.module-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #DFE7E1;
+}
+.module-heading[dir="rtl"] {
+    flex-direction: row-reverse;
+    text-align: right;
+}
+.module-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #E7F0EA;
+}
+.module-icon svg {
+    width: 29px;
+    height: 29px;
+}
+.module-kicker {
+    color: #73847B;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 4px;
+}
+.module-title {
+    color: #123D35;
+    font-size: 25px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+.module-number {
+    margin-left: auto;
+    color: #B3C4B9;
+    font-size: 13px;
+    font-weight: 700;
+}
+.module-heading[dir="rtl"] .module-number {
+    margin-left: 0;
+    margin-right: auto;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# NASMA HIGH TECH OVERRIDE
+st.markdown(r"""
+<style>
+:root {
+    --nk-bg: #081713;
+    --nk-panel: #102820;
+    --nk-panel2: #142F27;
+    --nk-line: #25483D;
+    --nk-emerald: #43D6AD;
+    --nk-cyan: #45C5D0;
+    --nk-gold: #D2AF70;
+    --nk-text: #E6F2EB;
+    --nk-muted: #91ADA0;
+}
+
+/* Main technology workspace */
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background:
+        radial-gradient(
+            ellipse at 82% 0%,
+            rgba(35, 115, 91, 0.20),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 5% 65%,
+            rgba(37, 110, 110, 0.10),
+            transparent 35%
+        ),
+        var(--nk-bg) !important;
+    color: var(--nk-text) !important;
+}
+
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+    background: transparent !important;
+}
+
+.block-container {
+    max-width: 1460px;
+    padding-top: 2.1rem;
+    padding-bottom: 3rem;
+}
+
+/* Top application chrome */
+header[data-testid="stHeader"] {
+    background: rgba(8, 23, 19, 0.84) !important;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #06130F,
+        #0B211A
+    ) !important;
+    border-right: 1px solid var(--nk-line);
+}
+
+[data-testid="stSidebar"] * {
+    color: var(--nk-text);
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    border-radius: 10px;
+    padding: 8px 11px;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: rgba(67, 214, 173, 0.10);
+}
+
+/* Typography */
+h1, h2, h3, h4 {
+    color: #EDF8F2 !important;
+    letter-spacing: -0.35px;
+}
+
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stCaptionContainer"] {
+    color: #B5CBBF;
+}
+
+/* Brand header */
+.brand-header {
+    background:
+        radial-gradient(
+            circle at 85% 20%,
+            rgba(67, 214, 173, 0.17),
+            transparent 35%
+        ),
+        linear-gradient(110deg, #0D2921, #123C31, #10483F) !important;
+    border: 1px solid #2A5A49 !important;
+    border-left: 3px solid var(--nk-emerald);
+    border-radius: 17px !important;
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.23),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+    position: relative;
+    overflow: hidden;
+}
+
+.brand-eyebrow,
+.brand-meta span {
+    color: var(--nk-gold) !important;
+}
+
+.brand-monogram {
+    background: linear-gradient(145deg, #E1C88E, #AE9259) !important;
+    box-shadow: 0 0 22px rgba(210,175,112,0.14);
+}
+
+.brand-name,
+.brand-latin,
+.brand-arabic,
+.brand-meta strong {
+    color: #F1F8F4 !important;
+}
+
+.brand-subtitle {
+    color: #A8C8B9 !important;
+}
+
+.brand-meta {
+    background: rgba(3, 20, 15, 0.30) !important;
+    border-color: #386352 !important;
+}
+
+/* Measurement panels */
+[data-testid="stMetric"] {
+    background: linear-gradient(
+        145deg,
+        #122D25,
+        #0D241D
+    ) !important;
+    border: 1px solid #294D3F !important;
+    border-top: 2px solid #368C70 !important;
+    border-left: 1px solid #294D3F !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
+    min-height: 108px;
+    box-shadow: 0 7px 24px rgba(0,0,0,0.16);
+}
+
+[data-testid="stMetricLabel"] {
+    color: #9BB8A9 !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--nk-emerald) !important;
+    font-weight: 750 !important;
+}
+
+[data-testid="stMetricDelta"] {
+    color: var(--nk-cyan) !important;
+}
+
+/* Module cards */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(16, 40, 32, 0.92) !important;
+    border: 1px solid #294E40 !important;
+    border-radius: 15px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+}
+
+/* Chart containers */
+[data-testid="stPlotlyChart"] {
+    background: #0D231D !important;
+    border: 1px solid #24473B !important;
+    border-radius: 14px !important;
+    padding: 9px !important;
+}
+
+/* Tables */
+[data-testid="stDataFrame"] {
+    background: #102820 !important;
+    border: 1px solid #294D40 !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+}
+
+/* Notices and interactive elements */
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+.stButton button,
+.stDownloadButton button {
+    border-radius: 9px;
+    font-weight: 650;
+    transition: all 0.2s ease;
+}
+
+.stButton button[kind="primary"] {
+    background: #177C62;
+    border-color: #43D6AD;
+    color: white;
+}
+
+.stButton button:hover {
+    border-color: var(--nk-emerald);
+    box-shadow: 0 0 14px rgba(67,214,173,0.13);
+}
+
+hr {
+    border-color: #25483D !important;
+}
+
+[data-testid="stExpander"] {
+    background: #102820;
+    border-color: #294D40;
+    border-radius: 12px;
+}
+
+/* Professional section icons */
+[data-testid="stMarkdownContainer"] .material-symbols-rounded {
+    color: var(--nk-emerald);
+    font-size: 36px !important;
+}
+
+/* Arabic compatibility */
+.brand-header[dir="rtl"] {
+    border-left: 1px solid #2A5A49;
+    border-right: 3px solid var(--nk-emerald);
+}
+
+@media(max-width: 700px) {
+    .block-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    .brand-header {
+        padding: 20px;
+    }
+    .brand-name {
+        font-size: 20px;
+    }
+}
+</style>
+""", unsafe_allow_html=True)
+
+# Custom Plotly chart appearance
+import plotly.io as pio
+
+pio.templates["nasma_tech"] = pio.templates["plotly_dark"]
+pio.templates["nasma_tech"].layout.update(
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+    font=dict(
+        family="Inter, sans-serif",
+        color="#D9EAE1"
+    ),
+    colorway=[
+        "#43D6AD",
+        "#45C5D0",
+        "#D2AF70",
+        "#92BFA6",
+        "#7897D5"
+    ],
+    xaxis=dict(
+        gridcolor="#234438",
+        zerolinecolor="#234438",
+        linecolor="#315C4D"
+    ),
+    yaxis=dict(
+        gridcolor="#234438",
+        zerolinecolor="#234438",
+        linecolor="#315C4D"
+    ),
+    margin=dict(l=18, r=18, t=52, b=18)
+)
+px.defaults.template = "nasma_tech"
+
+
+
+# CLICK NAVIGATION STYLE
+st.markdown("""
+<style>
+[data-testid="stSidebar"] .stButton button {
+    width: 100%;
+    min-height: 46px;
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid transparent;
+    color: #C5D8CE;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 14px;
+    margin: 3px 0;
+    transition: all 0.2s ease;
+}
+
+[data-testid="stSidebar"] .stButton button:hover {
+    background: rgba(67,214,173,0.10);
+    border-color: rgba(67,214,173,0.35);
+    color: #FFFFFF;
+    transform: translateX(2px);
+}
+
+[data-testid="stSidebar"] .stButton button[kind="primary"],
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+    background: linear-gradient(
+        100deg,
+        rgba(67,214,173,0.19),
+        rgba(67,214,173,0.07)
+    );
+    border: 1px solid rgba(67,214,173,0.42);
+    color: #E7FFF4;
+    box-shadow: inset 3px 0 0 #43D6AD;
+    font-weight: 700;
+}
+
+[data-testid="stSidebar"] .stButton button:focus {
+    outline: 2px solid #43D6AD;
+    outline-offset: 2px;
+}
+
+/* Arabic navigation alignment */
+[data-testid="stSidebar"] .stButton button {
+    direction: var(--nk-nav-direction, ltr);
+}
+</style>
+""", unsafe_allow_html=True)
+
+
 # ---------------- PROJECT DATA ----------------
 
 farm_data = pd.DataFrame({
@@ -94,7 +480,103 @@ AL_MIRFA_LAT = 24.09616
 AL_MIRFA_LON = 53.48707
 
 
+
+OVERVIEW_ICON = """
+<svg viewBox="0 0 48 48" fill="none"
+xmlns="http://www.w3.org/2000/svg">
+<g stroke="#1C7563" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<rect x="7" y="7" width="15" height="14" rx="2"/>
+<rect x="26" y="7" width="15" height="14" rx="2"/>
+<rect x="7" y="26" width="15" height="15" rx="2"/>
+<path d="M29 37L34 32L37 35L42 28"/>
+</g>
+</svg>
+"""
+
+FARM_ICON = """
+<svg viewBox="0 0 48 48" fill="none"
+xmlns="http://www.w3.org/2000/svg">
+<g stroke="#1C7563" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 40V18"/>
+<path d="M24 27C11 27 8 18 10 8C21 8 27 13 24 27Z"/>
+<path d="M24 32C24 20 33 13 41 13C42 24 36 32 24 32Z"/>
+<path d="M16 22L24 27L33 20"/>
+</g>
+</svg>
+"""
+
+COAST_ICON = """
+<svg viewBox="0 0 48 48" fill="none"
+xmlns="http://www.w3.org/2000/svg">
+<g stroke="#2D8790" stroke-width="2"
+stroke-linecap="round">
+<path d="M5 15C11 15 11 10 17 10S23 15 29 15S35 10 41 10S45 15 47 15"/>
+<path d="M5 24C11 24 11 19 17 19S23 24 29 24S35 19 41 19S45 24 47 24"/>
+<path d="M5 33C11 33 11 28 17 28S23 33 29 33S35 28 41 28S45 33 47 33"/>
+</g>
+</svg>
+"""
+
+
+# PROFESSIONAL ICONS - NATIVE STREAMLIT
+
+def get_module_icon(number):
+    icons = {
+        "00": "dashboard",
+        "01": "agriculture",
+        "02": "waves"
+    }
+    return icons.get(number, "analytics")
+
+
+def module_heading(number, category_en, category_ar,
+                   name_en, name_ar, icon_svg):
+
+    icon_name = get_module_icon(number)
+
+    if is_arabic:
+        number_col, text_col, icon_col = st.columns([0.14, 0.70, 0.16])
+    else:
+        icon_col, text_col, number_col = st.columns([0.16, 0.70, 0.14])
+
+    with icon_col:
+        st.markdown(f"## :material/{icon_name}:")
+
+    with text_col:
+        st.caption(T(category_en, category_ar))
+        st.subheader(T(name_en, name_ar), anchor=False)
+
+    with number_col:
+        st.caption(number)
+
+    st.divider()
+
+
+def overview_module_card(icon_svg, number, category_en,
+                         category_ar, name_en, name_ar):
+
+    icon_name = get_module_icon(number)
+
+    if is_arabic:
+        number_col, text_col, icon_col = st.columns([0.14, 0.70, 0.16])
+    else:
+        icon_col, text_col, number_col = st.columns([0.16, 0.70, 0.14])
+
+    with icon_col:
+        st.markdown(f"## :material/{icon_name}:")
+
+    with text_col:
+        st.caption(T(category_en, category_ar))
+        st.markdown(f"**{T(name_en, name_ar)}**")
+
+    with number_col:
+        st.caption(number)
+
+
 # ---------------- NAVIGATION ----------------
+
 
 pages = {
     "overview": T("Overview", "نظرة عامة"),
@@ -103,15 +585,27 @@ pages = {
     "testing": T("Al Dhafra & Testing", "الظفرة والاختبارات")
 }
 
-selected_page = st.sidebar.radio(
-    T("NAVIGATION", "القائمة الرئيسية"),
-    list(pages.values())
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "overview"
+
+st.sidebar.markdown(
+    "### " + T("WORKSPACE", "مساحة العمل")
 )
 
-page = next(
-    key for key, value in pages.items()
-    if value == selected_page
-)
+for page_key, page_label in pages.items():
+
+    is_active = st.session_state.active_page == page_key
+
+    if st.sidebar.button(
+        page_label,
+        key=f"nav_{page_key}",
+        use_container_width=True,
+        type="primary" if is_active else "secondary"
+    ):
+        st.session_state.active_page = page_key
+        st.rerun()
+
+page = st.session_state.active_page
 
 st.sidebar.markdown("---")
 st.sidebar.caption("NXTGEN | Nasma Al-Khayr")
@@ -143,7 +637,14 @@ st.caption(
 
 if page == "overview":
 
-    st.subheader(T("Environmental Monitoring Overview", "نظرة عامة على الرصد البيئي"))
+    module_heading(
+        "00",
+        "ENVIRONMENTAL INTELLIGENCE",
+        "الرصد البيئي",
+        "Overview",
+        "نظرة عامة",
+        OVERVIEW_ICON
+    )
 
     st.write(T(
         "An integrated environmental monitoring prototype for Al Dhafra Region.",
@@ -172,7 +673,7 @@ if page == "overview":
 
     with left:
         with st.container(border=True):
-            st.markdown("### 🌴 FarmGuard | حارس المزرعة")
+            overview_module_card(FARM_ICON, "01", "AGRICULTURAL MONITORING", "الرصد الزراعي", "FarmGuard", "حارس المزرعة")
             st.write(T(
                 "Agricultural monitoring using soil electrical conductivity (EC) and moisture measurements.",
                 "الرصد الزراعي باستخدام قياسات التوصيل الكهربائي للتربة (EC) ورطوبتها."
@@ -182,7 +683,7 @@ if page == "overview":
 
     with right:
         with st.container(border=True):
-            st.markdown("### 🌊 CoastGuard | حارس الساحل")
+            overview_module_card(COAST_ICON, "02", "COASTAL MONITORING", "الرصد الساحلي", "CoastGuard", "حارس الساحل")
             st.write(T(
                 "Coastal monitoring research exploring fluorescence anomalies and unusual boat-related acoustic activity.",
                 "بحث في الرصد الساحلي لاستكشاف أنماط التألق غير المعتادة والنشاط الصوتي غير المألوف المرتبط بالقوارب."
@@ -261,7 +762,7 @@ if page == "overview":
 
 elif page == "farmguard":
 
-    st.subheader(T("🌴 FarmGuard – Agricultural Monitoring", "🌴 حارس المزرعة – الرصد الزراعي"))
+    module_heading("01", "AGRICULTURAL MONITORING", "الرصد الزراعي", "FarmGuard", "حارس المزرعة", FARM_ICON)
 
     st.write(T(
         "Monitoring soil electrical conductivity (EC) and moisture.",
@@ -372,7 +873,7 @@ elif page == "farmguard":
 
 elif page == "coastguard":
 
-    st.subheader(T("🌊 CoastGuard – Coastal Monitoring", "🌊 حارس الساحل – الرصد الساحلي"))
+    module_heading("02", "COASTAL MONITORING", "الرصد الساحلي", "CoastGuard", "حارس الساحل", COAST_ICON)
 
     st.write(T(
         "Exploring coastal monitoring approaches for the Al Mirfa area.",
