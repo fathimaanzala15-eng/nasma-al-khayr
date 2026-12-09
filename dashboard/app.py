@@ -4,6 +4,7 @@ from datetime import datetime
 import pandas as pd
 import plotly.express as px
 from pathlib import Path
+from supabase import create_client
 
 # --------------------------------------------------
 # NASMA AL-KHAYR | نسمة الخير
@@ -16,6 +17,35 @@ st.set_page_config(
     page_icon="🌱",
     layout="wide"
 )
+# ---------------- SUPABASE CONNECTION ----------------
+
+@st.cache_resource
+def get_supabase_client():
+    return create_client(
+        st.secrets["supabase"]["url"],
+        st.secrets["supabase"]["key"]
+    )
+
+
+@st.cache_data(ttl=30)
+def get_active_alerts():
+    response = (
+        get_supabase_client()
+        .table("alerts")
+        .select("id,module,severity,title,message,status,created_at")
+        .eq("status", "active")
+        .order("created_at", desc=True)
+        .limit(10)
+        .execute()
+    )
+    return response.data
+
+
+try:
+    active_alerts = get_active_alerts()
+except Exception as e:
+    active_alerts = []
+    st.sidebar.warning(f"Alerts unavailable: {e}")
 
 # ---------------- LANGUAGE SELECTOR ----------------
 
@@ -31,9 +61,26 @@ language = st.sidebar.radio(
 is_arabic = language == "العربية"
 
 
+
 def T(english, arabic):
     """Return text in the selected language."""
     return arabic if is_arabic else english
+# ---------------- LIVE ALERTS ----------------
+
+st.sidebar.markdown("---")
+st.sidebar.subheader(T("Active Alerts", "التنبيهات النشطة"))
+
+if active_alerts:
+    for alert in active_alerts:
+        st.sidebar.warning(
+            f"**{alert['module']} — {alert['severity'].upper()}**\n\n"
+            f"{alert['title']}\n\n"
+            f"{alert['message']}"
+        )
+else:
+    st.sidebar.success(
+        T("No active alerts", "لا توجد تنبيهات نشطة")
+    )
 
 
 # ---------------- RTL / LTR DESIGN ----------------

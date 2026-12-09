@@ -221,3 +221,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Local Streamlit secrets
+dashboard/.streamlit/secrets.toml
