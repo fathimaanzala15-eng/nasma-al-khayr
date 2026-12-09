@@ -585,7 +585,8 @@ pages = {
     "farmguard": T("FarmGuard", "حارس المزرعة"),
     "coastguard": T("CoastGuard", "حارس الساحل"),
     "testing": T("Testing & Evidence", "الاختبارات والأدلة"),
-    "research": T("About & Research", "حول المشروع والبحث")
+    "research": T("About & Research", "حول المشروع والبحث"),
+    "sustainability": T("Sustainability & Cost", "الاستدامة والتكلفة")
 }
 
 if "active_page" not in st.session_state:
@@ -1621,6 +1622,388 @@ elif page == "research":
         "خضع لاختبارات ميدانية أو أنه يتفوق على الأنظمة الحالية."
     ))
 
+
+
+elif page == "sustainability":
+
+    st.subheader(
+        T("Sustainability & Cost", "الاستدامة والتكلفة")
+    )
+
+    st.caption(T(
+        "Prototype budget, resource planning, maintenance and future deployment.",
+        "ميزانية النموذج الأولي وتخطيط الموارد والصيانة والنشر المستقبلي."
+    ))
+
+    st.info(T(
+        "This page records actual project costs and current plans. "
+        "Unverified savings, operating life and deployment performance are not claimed.",
+        "تسجل هذه الصفحة التكاليف الفعلية وخطط المشروع الحالية. "
+        "ولا يتم الادعاء بتحقيق وفورات أو عمر تشغيلي أو أداء نشر غير مثبت."
+    ))
+
+    # Local cost register
+    project_root = Path(__file__).resolve().parent.parent
+    documentation_dir = project_root / "documentation"
+    cost_path = documentation_dir / "component_costs.csv"
+
+    documentation_dir.mkdir(parents=True, exist_ok=True)
+
+    cost_columns = [
+        "Date",
+        "Component",
+        "Module",
+        "Quantity",
+        "Unit Cost (AED)",
+        "Line Total (AED)",
+        "Acquisition Status",
+        "Supplier / Source",
+        "Notes"
+    ]
+
+    if cost_path.exists():
+        costs = pd.read_csv(cost_path)
+    else:
+        costs = pd.DataFrame(columns=cost_columns)
+
+    if not costs.empty:
+        costs["Line Total (AED)"] = pd.to_numeric(
+            costs["Line Total (AED)"], errors="coerce"
+        ).fillna(0)
+        costs["Unit Cost (AED)"] = pd.to_numeric(
+            costs["Unit Cost (AED)"], errors="coerce"
+        ).fillna(0)
+        costs["Quantity"] = pd.to_numeric(
+            costs["Quantity"], errors="coerce"
+        ).fillna(0)
+
+    st.markdown("### " + T(
+        "Project Budget",
+        "ميزانية المشروع"
+    ))
+
+    budget = st.number_input(
+        T("Set the total team budget (AED)", "حدد ميزانية الفريق (درهم)"),
+        min_value=100.0,
+        max_value=200.0,
+        value=200.0,
+        step=10.0
+    )
+
+    purchased_total = 0.0
+    planned_total = 0.0
+
+    if not costs.empty:
+        purchased_total = float(
+            costs.loc[
+                costs["Acquisition Status"] == "Purchased",
+                "Line Total (AED)"
+            ].sum()
+        )
+
+        planned_total = float(
+            costs.loc[
+                costs["Acquisition Status"] == "Planned purchase",
+                "Line Total (AED)"
+            ].sum()
+        )
+
+    committed_total = purchased_total + planned_total
+    remaining = budget - committed_total
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        T("Purchased", "تم شراؤه"),
+        f"AED {purchased_total:.2f}"
+    )
+
+    c2.metric(
+        T("Planned purchases", "مشتريات مخطط لها"),
+        f"AED {planned_total:.2f}"
+    )
+
+    c3.metric(
+        T("Budget remaining", "الميزانية المتبقية"),
+        f"AED {remaining:.2f}"
+    )
+
+    if remaining < 0:
+        st.error(T(
+            "The planned and purchased costs exceed the selected budget.",
+            "تتجاوز التكاليف المخطط لها والمشتراة الميزانية المحددة."
+        ))
+
+    st.divider()
+
+    # Add actual cost entries
+    st.markdown("### " + T(
+        "Component & Expense Register",
+        "سجل المكونات والمصروفات"
+    ))
+
+    st.write(T(
+        "Record each component using its actual purchase price or a clearly identified quotation.",
+        "سجّل كل مكون باستخدام سعر الشراء الفعلي أو عرض سعر محدد بوضوح."
+    ))
+
+    module_options = {
+        "Shared hardware": "الأجهزة المشتركة",
+        "FarmGuard": "حارس المزرعة",
+        "CoastGuard": "حارس الساحل",
+        "Dashboard": "لوحة التحكم",
+        "Other": "أخرى"
+    }
+
+    status_options = {
+        "Purchased": "تم شراؤه",
+        "Planned purchase": "مخطط للشراء",
+        "Borrowed / university": "مستعار / من الجامعة",
+        "Already owned": "متوفر لدينا"
+    }
+
+    with st.form("component_cost_form", clear_on_submit=True):
+
+        component = st.text_input(
+            T("Component name", "اسم المكون"),
+            placeholder=T("Example: ESP32 board", "مثال: لوحة ESP32")
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            module_name = st.selectbox(
+                T("Project module", "وحدة المشروع"),
+                list(module_options.keys()),
+                format_func=lambda x: T(x, module_options[x])
+            )
+
+            quantity = st.number_input(
+                T("Quantity", "الكمية"),
+                min_value=1,
+                max_value=100,
+                value=1,
+                step=1
+            )
+
+            unit_cost = st.number_input(
+                T("Unit cost (AED)", "تكلفة الوحدة (درهم)"),
+                min_value=0.0,
+                value=0.0,
+                step=1.0
+            )
+
+        with col2:
+            acquisition_status = st.selectbox(
+                T("Acquisition status", "حالة التوفير"),
+                list(status_options.keys()),
+                format_func=lambda x: T(x, status_options[x])
+            )
+
+            supplier = st.text_input(
+                T("Supplier / source", "المورد / المصدر"),
+                placeholder=T(
+                    "Shop, university or quotation source",
+                    "المتجر أو الجامعة أو مصدر عرض السعر"
+                )
+            )
+
+            notes = st.text_input(
+                T("Notes", "ملاحظات")
+            )
+
+        save_cost = st.form_submit_button(
+            T("Save cost entry", "حفظ التكلفة"),
+            use_container_width=True
+        )
+
+    if save_cost:
+
+        if not component.strip():
+            st.error(T(
+                "Enter a component name.",
+                "أدخل اسم المكون."
+            ))
+
+        else:
+            from datetime import datetime
+
+            line_total = float(quantity) * float(unit_cost)
+
+            new_cost = {
+                "Date": datetime.now().date().isoformat(),
+                "Component": component.strip(),
+                "Module": module_name,
+                "Quantity": int(quantity),
+                "Unit Cost (AED)": float(unit_cost),
+                "Line Total (AED)": line_total,
+                "Acquisition Status": acquisition_status,
+                "Supplier / Source": supplier.strip(),
+                "Notes": notes.strip()
+            }
+
+            updated_costs = pd.concat(
+                [costs, pd.DataFrame([new_cost])],
+                ignore_index=True
+            )
+
+            updated_costs.to_csv(
+                cost_path,
+                index=False,
+                encoding="utf-8-sig"
+            )
+
+            st.success(T(
+                "Cost entry saved successfully.",
+                "تم حفظ سجل التكلفة بنجاح."
+            ))
+
+            st.rerun()
+
+    st.markdown("### " + T(
+        "Recorded Components",
+        "المكونات المسجلة"
+    ))
+
+    if costs.empty:
+        st.info(T(
+            "No component costs recorded yet. Add entries after checking actual prices and laboratory availability.",
+            "لم يتم تسجيل تكاليف المكونات بعد. أضف السجلات بعد التحقق من الأسعار الفعلية والمكونات المتاحة في المختبر."
+        ))
+    else:
+        st.dataframe(
+            costs,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.download_button(
+            T("Download cost register (CSV)", "تنزيل سجل التكاليف (CSV)"),
+            data=costs.to_csv(index=False).encode("utf-8-sig"),
+            file_name="nasma_component_costs.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    st.divider()
+
+    # Maintenance plan
+    st.markdown("### " + T(
+        "Maintenance & Resource Management",
+        "الصيانة وإدارة الموارد"
+    ))
+
+    maintenance = pd.DataFrame({
+        T("Area", "المجال"): [
+            T("Soil sensor", "مستشعر التربة"),
+            T("Optical sensor", "المستشعر الضوئي"),
+            T("Electrical connections", "التوصيلات الكهربائية"),
+            T("Battery and power", "البطارية والطاقة"),
+            T("Data quality", "جودة البيانات")
+        ],
+        T("Planned maintenance", "الصيانة المخططة"): [
+            T("Inspect and recalibrate as required", "الفحص وإعادة المعايرة عند الحاجة"),
+            T("Clean optical window and check filter", "تنظيف النافذة الضوئية وفحص المرشح"),
+            T("Inspect wiring and corrosion", "فحص الأسلاك والتآكل"),
+            T("Measure power consumption before deployment", "قياس استهلاك الطاقة قبل النشر"),
+            T("Check missing or invalid readings", "فحص القراءات المفقودة أو غير الصالحة")
+        ],
+        T("Current status", "الحالة الحالية"): [
+            T("Planned", "مخطط"),
+            T("Planned", "مخطط"),
+            T("Planned", "مخطط"),
+            T("Not measured", "لم يتم القياس"),
+            T("In development", "قيد التطوير")
+        ]
+    })
+
+    st.dataframe(
+        maintenance,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.divider()
+
+    # Sustainability and deployment
+    st.markdown("### " + T(
+        "Future Deployment Considerations",
+        "اعتبارات النشر المستقبلي"
+    ))
+
+    deployment = [
+        (
+            "Modular construction",
+            "تصميم قابل للتقسيم",
+            "Use replaceable sensing modules so individual parts can be serviced.",
+            "استخدام وحدات استشعار قابلة للاستبدال لتسهيل صيانة الأجزاء."
+        ),
+        (
+            "Power planning",
+            "تخطيط الطاقة",
+            "Measure real power consumption before selecting a battery or solar system.",
+            "قياس استهلاك الطاقة الفعلي قبل اختيار البطارية أو النظام الشمسي."
+        ),
+        (
+            "Environmental protection",
+            "الحماية البيئية",
+            "Assess enclosure sealing, corrosion and marine biofouling before coastal deployment.",
+            "تقييم إحكام الغلاف والتآكل والتراكم الحيوي قبل النشر الساحلي."
+        ),
+        (
+            "Permissions",
+            "التصاريح",
+            "Obtain relevant permissions and radio approvals before any field deployment.",
+            "الحصول على التصاريح والموافقات اللازمة قبل أي نشر ميداني."
+        ),
+        (
+            "Local validation",
+            "التحقق المحلي",
+            "Seek feedback from relevant Al Dhafra stakeholders before planning a pilot.",
+            "طلب ملاحظات الجهات المعنية في الظفرة قبل التخطيط لتجربة ميدانية."
+        )
+    ]
+
+    for en_title, ar_title, en_body, ar_body in deployment:
+        with st.expander(T(en_title, ar_title)):
+            st.write(T(en_body, ar_body))
+
+    st.divider()
+
+    st.markdown("### " + T(
+        "Impact Measurements to Collect",
+        "مؤشرات الأثر المطلوب قياسها"
+    ))
+
+    impact = pd.DataFrame({
+        T("Indicator", "المؤشر"): [
+            T("Prototype unit cost", "تكلفة الوحدة الأولية"),
+            T("Power consumption (mA)", "استهلاك الطاقة (mA)"),
+            T("Operating duration", "مدة التشغيل"),
+            T("Sensor calibration error", "خطأ معايرة المستشعر"),
+            T("Data availability", "توفر البيانات"),
+            T("Water use in a future farm pilot", "استهلاك المياه في تجربة زراعية مستقبلية")
+        ],
+        T("Measurement status", "حالة القياس"): [
+            T("To be recorded", "بانتظار التسجيل"),
+            T("Not measured", "لم يتم القياس"),
+            T("Not measured", "لم يتم القياس"),
+            T("Not measured", "لم يتم القياس"),
+            T("Not measured", "لم يتم القياس"),
+            T("Future field evaluation", "تقييم ميداني مستقبلي")
+        ]
+    })
+
+    st.dataframe(
+        impact,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.info(T(
+        "The current project is a prototype. Long-term autonomy, water savings, deployment cost and environmental impact must be measured before making performance claims.",
+        "المشروع حالياً نموذج أولي. يجب قياس الاستقلالية التشغيلية طويلة الأمد وتوفير المياه وتكلفة النشر والأثر البيئي قبل تقديم أي ادعاءات عن الأداء."
+    ))
 
 # ---------------- FOOTER ----------------
 
