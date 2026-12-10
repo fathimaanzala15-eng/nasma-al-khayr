@@ -1,4 +1,4 @@
-
+import html
 import streamlit as st
 from datetime import datetime
 import pandas as pd
@@ -65,23 +65,109 @@ is_arabic = language == "العربية"
 def T(english, arabic):
     """Return text in the selected language."""
     return arabic if is_arabic else english
+
 # ---------------- LIVE ALERTS ----------------
+
+st.sidebar.markdown("""
+<style>
+@keyframes nasmaGlow {
+    0%, 100% {
+        box-shadow: 0 0 5px rgba(255, 40, 40, 0.35),
+                    0 0 12px rgba(255, 40, 40, 0.2);
+    }
+    50% {
+        box-shadow: 0 0 12px rgba(255, 40, 40, 0.8),
+                    0 0 24px rgba(255, 40, 40, 0.4);
+    }
+}
+
+.nasma-alert {
+    background: linear-gradient(135deg, #350909, #651010);
+    border: 1px solid #ff3838;
+    border-left: 4px solid #ff2525;
+    border-radius: 9px;
+    padding: 12px;
+    margin: 10px 0;
+    animation: nasmaGlow 2s ease-in-out infinite;
+}
+
+.nasma-alert-heading {
+    color: #ff5555;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+.nasma-alert-title {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.nasma-alert-message {
+    color: #ffdede;
+    font-size: 12px;
+    line-height: 1.5;
+}
+</style>
+""", unsafe_allow_html=True)
 
 st.sidebar.markdown("---")
 st.sidebar.subheader(T("Active Alerts", "التنبيهات النشطة"))
 
+
 if active_alerts:
     for alert in active_alerts:
-        st.sidebar.warning(
-            f"**{alert['module']} — {alert['severity'].upper()}**\n\n"
-            f"{alert['title']}\n\n"
-            f"{alert['message']}"
+        if is_arabic:
+            module_text = {
+                "FarmGuard": "حارس المزرعة",
+                "CoastGuard": "حارس الساحل"
+            }
+            severity_text = {
+                "warning": "تحذير",
+                "critical": "حرج",
+                "info": "معلومات"
+            }
+            title_text = {
+                "TEST ALERT — FarmGuard": "تنبيه تجريبي — حارس المزرعة"
+            }
+            message_text = {
+                "This is a controlled test to verify that Nasma Al-Khayr can display live alerts from Supabase.":
+                "هذا اختبار للتحقق من قدرة نظام نسمة الخير على عرض التنبيهات المباشرة من قاعدة بيانات Supabase."
+            }
+
+            module = module_text.get(alert.get("module"), alert.get("module", "System"))
+            severity = severity_text.get(alert.get("severity", "warning"), "تحذير")
+            title = title_text.get(alert.get("title"), alert.get("title", ""))
+            message = message_text.get(alert.get("message"), alert.get("message", ""))
+        else:
+            module = alert.get("module", "System")
+            severity = alert.get("severity", "warning").upper()
+            title = alert.get("title", "")
+            message = alert.get("message", "")
+
+        module = html.escape(str(module))
+        severity = html.escape(str(severity))
+        title = html.escape(str(title))
+        message = html.escape(str(message))
+
+        st.sidebar.markdown(
+            f"""
+            <div class="nasma-alert">
+                <div class="nasma-alert-heading">
+                    {module} | {severity}
+                </div>
+                <div class="nasma-alert-title">{title}</div>
+                <div class="nasma-alert-message">{message}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
         )
 else:
     st.sidebar.success(
         T("No active alerts", "لا توجد تنبيهات نشطة")
     )
-
 
 # ---------------- RTL / LTR DESIGN ----------------
 
