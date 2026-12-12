@@ -1,10 +1,10 @@
 # Problem Background – Nasma Al-Khayr
 
-**Project:** Nasma Al-Khayr (نسمة الخير)
-**Team:** NXTGEN
-**Hackathon:** Tatweer Hackathon Edition 2
-**Track:** Environment
-**Geographical Focus:** Al Mirfa, Al Dhafra, Abu Dhabi, UAE
+-**Project:** Nasma Al-Khayr (نسمة الخير)
+-**Team:** NXTGEN
+-**Hackathon:** Tatweer Hackathon Edition 2
+-**Track:** Environment
+-**Geographical Focus:** Al Mirfa, Al Dhafra, Abu Dhabi, UAE
 
 ---
 
