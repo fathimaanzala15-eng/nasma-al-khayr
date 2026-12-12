@@ -3,6 +3,7 @@ import streamlit as st
 from datetime import datetime
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 from pathlib import Path
 from supabase import create_client
 
@@ -65,6 +66,87 @@ is_arabic = language == "العربية"
 def T(english, arabic):
     """Return text in the selected language."""
     return arabic if is_arabic else english
+def render_almirfa_map(height=420):
+    import math
+
+    fig = go.Figure()
+
+    def make_zone(center_lat, center_lon, radius_lat, radius_lon, rotation=0):
+        points = []
+        angle = math.radians(rotation)
+
+        for i in range(73):
+            t = 2 * math.pi * i / 72
+            x = radius_lon * math.cos(t)
+            y = radius_lat * math.sin(t)
+            lon_offset = x * math.cos(angle) - y * math.sin(angle)
+            lat_offset = x * math.sin(angle) + y * math.cos(angle)
+            points.append((center_lat + lat_offset, center_lon + lon_offset))
+
+        return points
+
+    coast = make_zone(24.105, 53.480, 0.006, 0.021, -20)
+
+    fig.add_trace(go.Scattermap(
+        lat=[p[0] for p in coast],
+        lon=[p[1] for p in coast],
+        mode="lines",
+        fill="toself",
+        fillcolor="rgba(35, 125, 220, 0.20)",
+        line=dict(width=0),
+        name=T("CoastGuard | Coastal Monitoring", "CoastGuard"),
+        hoverinfo="skip"
+    ))
+
+    farm = make_zone(24.078, 53.515, 0.008, 0.016, 25)
+
+    fig.add_trace(go.Scattermap(
+        lat=[p[0] for p in farm],
+        lon=[p[1] for p in farm],
+        mode="lines",
+        fill="toself",
+        fillcolor="rgba(40, 160, 105, 0.20)",
+        line=dict(width=0),
+        name=T("FarmGuard | Agricultural Monitoring", "FarmGuard"),
+        hoverinfo="skip"
+    ))
+
+    fig.add_trace(go.Scattermap(
+        lat=[AL_MIRFA_LAT],
+        lon=[AL_MIRFA_LON],
+        mode="markers+text",
+        marker=dict(size=12, color="#E5A93D"),
+        text=[T("Al Mirfa", "المرفأ")],
+        textposition="top right",
+        textfont=dict(size=13, color="#263445"),
+        name=T("Al Mirfa Reference", "الموقع المرجعي للمرفأ")
+    ))
+
+    fig.update_layout(
+        map=dict(
+            style="carto-positron",
+            center=dict(lat=AL_MIRFA_LAT, lon=AL_MIRFA_LON),
+            zoom=12
+        ),
+        height=height,
+        margin=dict(l=0, r=0, t=10, b=10),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=0,
+            xanchor="left",
+            x=0,
+            font=dict(size=11)
+        )
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.caption(T(
+        "Conceptual monitoring zones only. Shapes and boundaries are illustrative and require local field verification. No sensor deployment is confirmed.",
+        "مناطق رصد تصورية فقط. الأشكال والحدود توضيحية وتتطلب التحقق الميداني المحلي. لم يتم تأكيد تركيب أي مستشعرات."
+    ))
+
 
 # ---------------- LIVE ALERTS ----------------
 
@@ -837,19 +919,7 @@ if page == "overview":
         "تُعد مدينة المرفأ الموقع الجغرافي الأولي لأعمال الرصد المقترحة."
     ))
 
-    map_data = pd.DataFrame({
-        "latitude": [AL_MIRFA_LAT],
-        "longitude": [AL_MIRFA_LON]
-    })
-
-    st.map(
-        map_data,
-        latitude="latitude",
-        longitude="longitude",
-        zoom=10,
-        height=300
-    )
-
+    render_almirfa_map(height=380)
     st.caption(T(
         "Reference location only. This pin does not represent an installed sensor.",
         "الموقع مرجعي فقط، ولا تمثل هذه العلامة موقع مستشعر تم تركيبه."
@@ -923,7 +993,11 @@ elif page == "farmguard":
 
     latest = farm_data.iloc[-1]
 
-    st.markdown("### " + T("Latest Soil Readings", "أحدث قراءات التربة"))
+    st.markdown("### " + T("Illustrative Sample Readings", "قراءات توضيحية تجريبية"))
+    st.caption(T(
+        "These example values are for interface demonstration only. They are not measured field data and do not represent actual Al Mirfa soil conditions.",
+        "هذه القيم التوضيحية مخصصة لعرض واجهة النظام فقط. وهي ليست بيانات ميدانية مقاسة ولا تمثل ظروف التربة الفعلية في المرفأ."
+    ))
 
     x, y = st.columns(2)
 
@@ -939,7 +1013,7 @@ elif page == "farmguard":
 
     st.divider()
 
-    st.markdown("### " + T("Monitoring Trends", "اتجاهات القياسات"))
+    st.markdown("### " + T("Example Data Visualisation", "تصور توضيحي للبيانات"))
 
     chart_data = farm_data.rename(columns={
         "Time": T("Time", "الوقت"),
@@ -971,7 +1045,7 @@ elif page == "farmguard":
         fig_moisture.update_layout(height=320)
         st.plotly_chart(fig_moisture, use_container_width=True)
 
-    st.markdown("### " + T("Reading History", "سجل القراءات"))
+    st.markdown("### " + T("Sample Dataset", "مجموعة بيانات تجريبية"))
 
     st.dataframe(chart_data, use_container_width=True, hide_index=True)
 
@@ -1134,24 +1208,7 @@ elif page == "testing":
         "الموقع المرجعي للمشروع"
     ))
 
-    map_data = pd.DataFrame({
-        "latitude": [AL_MIRFA_LAT],
-        "longitude": [AL_MIRFA_LON]
-    })
-
-    st.map(
-        map_data,
-        latitude="latitude",
-        longitude="longitude",
-        zoom=10,
-        height=260
-    )
-
-    st.caption(T(
-        "Reference location of Al Mirfa town, not a confirmed sensor deployment site.",
-        "الموقع المرجعي لمدينة المرفأ، وليس موقعاً مؤكداً لتركيب المستشعرات."
-    ))
-
+    render_almirfa_map(height=380)
     st.divider()
 
     # Local evidence storage
@@ -1173,6 +1230,7 @@ elif page == "testing":
         "Observed Result",
         "Outcome",
         "Tester Role",
+        "Tester Feedback",
         "Evidence File",
         "Evidence Consent Confirmed",
         "Recorded At"
@@ -1286,6 +1344,13 @@ elif page == "testing":
                 "سجّل ما حدث فعلياً، بما في ذلك الأخطاء."
             )
         )
+        tester_feedback = st.text_area(
+            T("Tester feedback", "ملاحظات المختبِر"),
+            placeholder=T(
+                "What did the tester find useful, confusing, inaccurate, or in need of improvement?",
+                "ما الذي وجده المختبِر مفيداً أو غير واضح أو غير دقيق أو يحتاج إلى تحسين؟"
+            )
+        )
 
         evidence = st.file_uploader(
             T("Attach evidence (optional)", "إرفاق دليل (اختياري)"),
@@ -1369,6 +1434,7 @@ elif page == "testing":
                 "Observed Result": observed.strip(),
                 "Outcome": outcome,
                 "Tester Role": tester_role,
+                "Tester Feedback": tester_feedback.strip(),
                 "Evidence File": evidence_filename,
                 "Evidence Consent Confirmed": (
                     "Yes" if evidence is not None and consent else "Not applicable"
@@ -1411,6 +1477,9 @@ elif page == "testing":
 
     if log_path.exists():
         records = pd.read_csv(log_path)
+        for column in columns:
+            if column not in records.columns:
+                records[column] = ""
     else:
         records = pd.DataFrame(columns=columns)
 
