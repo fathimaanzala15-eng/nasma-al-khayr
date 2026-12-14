@@ -42,6 +42,14 @@ def get_active_alerts():
     return response.data
 
 
+def save_simulation_value(widget_key, saved_key):
+    st.session_state[saved_key] = st.session_state[widget_key]
+
+
+# ---------------- SIMULATION ALERT STATE ----------------
+if "simulation_alerts" not in st.session_state:
+    st.session_state.simulation_alerts = []
+
 try:
     active_alerts = get_active_alerts()
 except Exception as e:
@@ -199,8 +207,72 @@ st.sidebar.markdown("---")
 st.sidebar.subheader(T("Active Alerts", "التنبيهات النشطة"))
 
 
-if active_alerts:
-    for alert in active_alerts:
+# Build conditional alerts from simulation widget values
+simulation_alerts = []
+
+farm_ec = st.session_state.get("saved_farm_ec")
+farm_moisture = st.session_state.get("saved_farm_moisture")
+fluorescence = st.session_state.get("saved_fluorescence")
+acoustic = st.session_state.get("saved_acoustic")
+
+if farm_ec is not None:
+    if farm_ec >= 8:
+        simulation_alerts.append({
+            "module": "FarmGuard",
+            "severity": "warning",
+            "title": T("SIMULATION — High soil EC", "محاكاة — ارتفاع ملوحة التربة"),
+            "message": T("Illustrative high EC threshold crossed. Further soil testing is recommended.",
+                         "تم تجاوز عتبة التوصيل الكهربائي التوضيحية. يُوصى بفحص التربة.")
+        })
+    elif farm_ec >= 4:
+        simulation_alerts.append({
+            "module": "FarmGuard",
+            "severity": "warning",
+            "title": T("SIMULATION — Elevated soil EC", "محاكاة — ارتفاع التوصيل الكهربائي"),
+            "message": T("Illustrative EC threshold crossed. Verify with a calibrated method.",
+                         "تم تجاوز عتبة التوصيل الكهربائي التوضيحية. يلزم التحقق بطريقة معايرة.")
+        })
+
+if farm_moisture is not None:
+    if farm_moisture < 20:
+        simulation_alerts.append({
+            "module": "FarmGuard",
+            "severity": "warning",
+            "title": T("SIMULATION — Low soil moisture", "محاكاة — انخفاض رطوبة التربة"),
+            "message": T("Low moisture example threshold crossed. Review irrigation conditions.",
+                         "تم تجاوز عتبة انخفاض الرطوبة التوضيحية. راجع ظروف الري.")
+        })
+    elif farm_moisture > 80:
+        simulation_alerts.append({
+            "module": "FarmGuard",
+            "severity": "warning",
+            "title": T("SIMULATION — High soil moisture", "محاكاة — ارتفاع رطوبة التربة"),
+            "message": T("High moisture example threshold crossed. Review possible over-irrigation.",
+                         "تم تجاوز عتبة ارتفاع الرطوبة التوضيحية. راجع احتمال الإفراط في الري.")
+        })
+
+if fluorescence is not None and fluorescence >= 60:
+    simulation_alerts.append({
+        "module": "CoastGuard",
+        "severity": "warning",
+        "title": T("SIMULATION — Fluorescence review", "محاكاة — مراجعة مؤشر التألق"),
+        "message": T("Illustrative score crossed. Human verification is required; this is not a confirmed spill detection.",
+                     "تم تجاوز النتيجة التوضيحية. يلزم التحقق البشري؛ وهذا ليس كشفاً مؤكداً عن تسرب.")
+    })
+
+if acoustic is not None and acoustic >= 60:
+    simulation_alerts.append({
+        "module": "CoastGuard",
+        "severity": "warning",
+        "title": T("SIMULATION — Acoustic review", "محاكاة — مراجعة النشاط الصوتي"),
+        "message": T("Illustrative score crossed. Human review is required; this does not identify a boat or animal.",
+                     "تم تجاوز النتيجة التوضيحية. يلزم التحقق البشري؛ ولا يحدد ذلك قارباً أو حيواناً.")
+    })
+
+all_alerts = (active_alerts or []) + simulation_alerts
+
+if all_alerts:
+    for alert in all_alerts:
         if is_arabic:
             module_text = {
                 "FarmGuard": "حارس المزرعة",
@@ -818,7 +890,7 @@ for page_key, page_label in pages.items():
     if st.sidebar.button(
         page_label,
         key=f"nav_{page_key}",
-        use_container_width=True,
+        width="stretch",
         type="primary" if is_active else "secondary"
     ):
         st.session_state.active_page = page_key
@@ -838,7 +910,7 @@ st.sidebar.caption(
 st.markdown("""
 <div class="hero">
     <h1>نسمة الخير | NASMA AL-KHAYR</h1>
-    <p>🌱 Environmental Monitoring Platform</p>
+    <p>Environmental Monitoring Platform</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -879,9 +951,9 @@ if page == "overview":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric(T("Project Stage", "مرحلة المشروع"), T("Prototype", "نموذج أولي"))
-    c2.metric(T("FarmGuard Interface", "واجهة حارس المزرعة"), T("Ready", "جاهزة"))
-    c3.metric(T("CoastGuard Interface", "واجهة حارس الساحل"), T("Ready", "جاهزة"))
+    c1.metric(T("Project Stage", "مرحلة المشروع"), T("Software MVP", "نموذج برمجي أولي"))
+    c2.metric(T("Interactive Simulations", "المحاكاة التفاعلية"), T("Ready", "جاهزة"))
+    c3.metric(T("Conditional Alerts", "التنبيهات المشروطة"), T("Tested", "تم اختبارها"))
     c4.metric(T("Live Sensors", "المستشعرات المباشرة"), T("Offline", "غير متصلة"))
 
     st.divider()
@@ -897,7 +969,7 @@ if page == "overview":
                 "Agricultural monitoring using soil electrical conductivity (EC) and moisture measurements.",
                 "الرصد الزراعي باستخدام قياسات التوصيل الكهربائي للتربة (EC) ورطوبتها."
             ))
-            st.success(T("Dashboard interface developed", "تم تطوير واجهة لوحة التحكم"))
+            st.success(T("Interactive simulation and alert logic available", "المحاكاة التفاعلية ومنطق التنبيهات متاحان"))
             st.info(T("Sensor connection and calibration pending", "ربط المستشعرات ومعايرتها قيد الانتظار"))
 
     with right:
@@ -907,7 +979,7 @@ if page == "overview":
                 "Coastal monitoring research exploring fluorescence anomalies and unusual boat-related acoustic activity.",
                 "بحث في الرصد الساحلي لاستكشاف أنماط التألق غير المعتادة والنشاط الصوتي غير المألوف المرتبط بالقوارب."
             ))
-            st.success(T("Dashboard interface developed", "تم تطوير واجهة لوحة التحكم"))
+            st.success(T("Interactive simulation and alert logic available", "المحاكاة التفاعلية ومنطق التنبيهات متاحان"))
             st.info(T("Experimental validation pending", "التحقق التجريبي قيد الانتظار"))
 
     st.divider()
@@ -935,11 +1007,13 @@ if page == "overview":
             T("Al Mirfa reference map", "خريطة المرفأ المرجعية"),
             T("FarmGuard interface", "واجهة حارس المزرعة"),
             T("CoastGuard interface", "واجهة حارس الساحل"),
+            T("Interactive simulations and conditional alerts", "المحاكاة التفاعلية والتنبيهات المشروطة"),
             T("ESP32 sensor integration", "ربط مستشعرات ESP32"),
             T("Physical prototype validation", "التحقق من النموذج الأولي المادي"),
             T("External user testing", "اختبار المستخدمين الخارجيين")
         ],
         T("Status", "الحالة"): [
+            T("Completed", "مكتمل"),
             T("Completed", "مكتمل"),
             T("Completed", "مكتمل"),
             T("Completed", "مكتمل"),
@@ -950,7 +1024,7 @@ if page == "overview":
         ]
     })
 
-    st.dataframe(milestones, use_container_width=True, hide_index=True)
+    st.dataframe(milestones, width="stretch", hide_index=True)
 
     st.markdown("### " + T("Project Information", "معلومات المشروع"))
     st.write("**" + T("Team", "الفريق") + ":** NXTGEN")
@@ -991,7 +1065,53 @@ elif page == "farmguard":
 
     st.divider()
 
-    latest = farm_data.iloc[-1]
+    st.markdown("### " + T("Interactive FarmGuard Simulation", "محاكاة حارس المزرعة التفاعلية"))
+    st.caption(T("Adjust simulated inputs. These are not actual field measurements.", "عدّل المدخلات التجريبية. هذه ليست قياسات ميدانية فعلية."))
+
+    f1, f2 = st.columns(2)
+    with f1:
+        farm_ec_demo = st.number_input(
+            T("Demo soil EC (dS/m)", "التوصيل الكهربائي التجريبي للتربة (dS/m)"), 0.0, 20.0,
+            float(st.session_state.get("saved_farm_ec", farm_data.iloc[-1]["Soil EC"])), 0.1,
+            key="farm_ec_demo",
+            on_change=save_simulation_value,
+            args=("farm_ec_demo", "saved_farm_ec")
+        )
+    with f2:
+        farm_moisture_demo = st.number_input(
+            T("Demo soil moisture (%)", "رطوبة التربة التجريبية (%)"), 0, 100,
+            int(st.session_state.get("saved_farm_moisture", farm_data.iloc[-1]["Soil Moisture"])), 1,
+            key="farm_moisture_demo",
+            on_change=save_simulation_value,
+            args=("farm_moisture_demo", "saved_farm_moisture")
+        )
+
+    farm_risk = (
+        "High" if farm_ec_demo >= 8 else
+        "Elevated" if farm_ec_demo >= 4 else "Lower"
+    )
+
+    farm_data_demo = farm_data.copy()
+    farm_data_demo.loc[farm_data_demo.index[-1], "Soil EC"] = farm_ec_demo
+    farm_data_demo.loc[farm_data_demo.index[-1], "Soil Moisture"] = farm_moisture_demo
+
+    r1, r2 = st.columns(2)
+    r1.metric(T("Illustrative EC risk", "مستوى مخاطر التوصيل الكهربائي التوضيحي"), farm_risk)
+    r2.metric(T("Demo soil moisture", "رطوبة التربة التجريبية"), str(farm_moisture_demo) + "%")
+
+    if farm_risk == "High":
+        st.error(T("High illustrative EC alert. Further soil testing is recommended.", "تنبيه: ارتفاع توضيحي في التوصيل الكهربائي. يُوصى بإجراء المزيد من فحوصات التربة."))
+    elif farm_risk == "Elevated":
+        st.warning(T("Elevated illustrative EC. Verify with a calibrated method.", "ارتفاع توضيحي في التوصيل الكهربائي. يُرجى التحقق باستخدام طريقة معايرة."))
+    else:
+        st.success(T("No elevated EC alert under the illustrative demo rules.", "لا يوجد تنبيه بارتفاع التوصيل الكهربائي وفقاً لقواعد المحاكاة التوضيحية."))
+
+    if farm_moisture_demo < 20:
+        st.warning(T("Low moisture example. Review irrigation conditions.", "مثال على انخفاض الرطوبة. يُرجى مراجعة ظروف الري."))
+    elif farm_moisture_demo > 80:
+        st.warning(T("High moisture example. Review possible over-irrigation.", "مثال على ارتفاع الرطوبة. يُرجى مراجعة احتمال الإفراط في الري."))
+
+    latest = farm_data_demo.iloc[-1]
 
     st.markdown("### " + T("Illustrative Sample Readings", "قراءات توضيحية تجريبية"))
     st.caption(T(
@@ -1015,7 +1135,7 @@ elif page == "farmguard":
 
     st.markdown("### " + T("Example Data Visualisation", "تصور توضيحي للبيانات"))
 
-    chart_data = farm_data.rename(columns={
+    chart_data = farm_data_demo.rename(columns={
         "Time": T("Time", "الوقت"),
         "Soil EC": T("Soil EC", "التوصيل الكهربائي للتربة"),
         "Soil Moisture": T("Soil Moisture", "رطوبة التربة")
@@ -1032,7 +1152,7 @@ elif page == "farmguard":
             title=T("Soil EC Trend", "اتجاه التوصيل الكهربائي للتربة")
         )
         fig_ec.update_layout(height=320)
-        st.plotly_chart(fig_ec, use_container_width=True)
+        st.plotly_chart(fig_ec, width="stretch")
 
     with col2:
         fig_moisture = px.line(
@@ -1043,11 +1163,11 @@ elif page == "farmguard":
             title=T("Soil Moisture Trend", "اتجاه رطوبة التربة")
         )
         fig_moisture.update_layout(height=320)
-        st.plotly_chart(fig_moisture, use_container_width=True)
+        st.plotly_chart(fig_moisture, width="stretch")
 
     st.markdown("### " + T("Sample Dataset", "مجموعة بيانات تجريبية"))
 
-    st.dataframe(chart_data, use_container_width=True, hide_index=True)
+    st.dataframe(chart_data, width="stretch", hide_index=True)
 
     st.divider()
 
@@ -1070,7 +1190,7 @@ elif page == "farmguard":
         ]
     })
 
-    st.dataframe(testing, use_container_width=True, hide_index=True)
+    st.dataframe(testing, width="stretch", hide_index=True)
 
     st.info(T(
         "Soil moisture alone does not measure salinity. Salinity-risk interpretation requires suitable EC calibration and validation.",
@@ -1095,6 +1215,89 @@ elif page == "coastguard":
         "PROTOTYPE MODE: No live coastal sensor data is connected. Detection capabilities are not yet validated.",
         "وضع النموذج الأولي: لا توجد بيانات مباشرة من مستشعرات ساحلية. لم يتم التحقق من قدرات الكشف بعد."
     ))
+
+    st.markdown("### " + T("Interactive CoastGuard Simulation", "محاكاة حارس الساحل التفاعلية"))
+    st.caption(T(
+        "Adjust simulated indicators. These are not actual coastal measurements.",
+        "عدّل المؤشرات الافتراضية. هذه ليست قياسات ساحلية فعلية."
+    ))
+
+    ca, cb = st.columns(2)
+
+    with ca:
+        fluorescence_demo = st.slider(
+            T("Fluorescence anomaly score", "مؤشر شذوذ التألق"),
+            0, 100, 20,
+            key="fluorescence_demo",
+            on_change=save_simulation_value,
+            args=("fluorescence_demo", "saved_fluorescence")
+        )
+
+    with cb:
+        acoustic_demo = st.slider(
+            T("Acoustic activity score", "مؤشر النشاط الصوتي"),
+            0, 100, 20,
+            key="acoustic_demo",
+            on_change=save_simulation_value,
+            args=("acoustic_demo", "saved_acoustic")
+        )
+
+    REVIEW_THRESHOLD = 60
+
+    c1, c2 = st.columns(2)
+
+    fluorescence_status = (
+        T("Review required", "يتطلب المراجعة")
+        if fluorescence_demo >= REVIEW_THRESHOLD
+        else T("Baseline", "ضمن خط الأساس")
+    )
+
+    acoustic_status = (
+        T("Review required", "يتطلب المراجعة")
+        if acoustic_demo >= REVIEW_THRESHOLD
+        else T("Baseline", "ضمن خط الأساس")
+    )
+
+    c1.metric(T("Fluorescence indicator", "مؤشر التألق"), fluorescence_status,
+              f"{fluorescence_demo}/100")
+    c2.metric(T("Acoustic indicator", "مؤشر النشاط الصوتي"), acoustic_status,
+              f"{acoustic_demo}/100")
+
+    if fluorescence_demo >= REVIEW_THRESHOLD:
+        st.warning(T(
+            "Fluorescence review alert: illustrative threshold crossed. Human verification is required.",
+            "تنبيه مراجعة التألق: تم تجاوز العتبة التوضيحية. يلزم التحقق البشري."
+        ))
+
+    if acoustic_demo >= REVIEW_THRESHOLD:
+        st.warning(T(
+            "Acoustic review alert: illustrative threshold crossed. Human verification is required.",
+            "تنبيه مراجعة النشاط الصوتي: تم تجاوز العتبة التوضيحية. يلزم التحقق البشري."
+        ))
+
+    if (fluorescence_demo < REVIEW_THRESHOLD and
+            acoustic_demo < REVIEW_THRESHOLD):
+        st.success(T(
+            "No demo indicator crossed the illustrative review threshold.",
+            "لم يتجاوز أي مؤشر تجريبي عتبة المراجعة التوضيحية."
+        ))
+
+    st.caption(T(
+        "The 60/100 threshold is an illustrative software rule, not a scientifically validated detection threshold.",
+        "عتبة 60/100 قاعدة برمجية توضيحية وليست عتبة كشف مثبتة علمياً."
+    ))
+
+    coast_chart = pd.DataFrame({
+        T("Indicator", "المؤشر"): [
+            T("Fluorescence", "التألق"),
+            T("Acoustic activity", "النشاط الصوتي")
+        ],
+        T("Demo score", "النتيجة التجريبية"): [
+            fluorescence_demo, acoustic_demo
+        ]
+    })
+
+    st.bar_chart(coast_chart.set_index(T("Indicator", "المؤشر")))
 
     st.markdown("### " + T("Monitoring System Status", "حالة نظام الرصد"))
 
@@ -1131,7 +1334,7 @@ elif page == "coastguard":
             T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
         })
 
-        st.dataframe(fluorescence, use_container_width=True, hide_index=True)
+        st.dataframe(fluorescence, width="stretch", hide_index=True)
 
     st.divider()
 
@@ -1160,7 +1363,7 @@ elif page == "coastguard":
             T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
         })
 
-        st.dataframe(acoustic, use_container_width=True, hide_index=True)
+        st.dataframe(acoustic, width="stretch", hide_index=True)
 
     st.divider()
 
@@ -1179,7 +1382,7 @@ elif page == "coastguard":
         T("Verification Status", "حالة التحقق")
     ])
 
-    st.dataframe(observation_log, use_container_width=True, hide_index=True)
+    st.dataframe(observation_log, width="stretch", hide_index=True)
 
     st.warning(T(
         "CoastGuard does not currently provide validated automatic oil-spill detection, boat classification or dugong detection.",
@@ -1370,7 +1573,7 @@ elif page == "testing":
 
         submitted = st.form_submit_button(
             T("Save Test Record", "حفظ سجل الاختبار"),
-            use_container_width=True
+            width="stretch"
         )
 
     if submitted:
@@ -1550,7 +1753,7 @@ elif page == "testing":
 
         st.dataframe(
             display_records,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1563,7 +1766,7 @@ elif page == "testing":
             data=csv_data,
             file_name="nasma_test_log.csv",
             mime="text/csv",
-            use_container_width=True
+            width="stretch"
         )
 
         attached = records[
@@ -1784,7 +1987,7 @@ elif page == "research":
 
     st.dataframe(
         differentiation,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -2016,7 +2219,7 @@ elif page == "sustainability":
 
         save_cost = st.form_submit_button(
             T("Save cost entry", "حفظ التكلفة"),
-            use_container_width=True
+            width="stretch"
         )
 
     if save_cost:
@@ -2075,7 +2278,7 @@ elif page == "sustainability":
     else:
         st.dataframe(
             costs,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2084,7 +2287,7 @@ elif page == "sustainability":
             data=costs.to_csv(index=False).encode("utf-8-sig"),
             file_name="nasma_component_costs.csv",
             mime="text/csv",
-            use_container_width=True
+            width="stretch"
         )
 
     st.divider()
@@ -2121,7 +2324,7 @@ elif page == "sustainability":
 
     st.dataframe(
         maintenance,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -2198,7 +2401,7 @@ elif page == "sustainability":
 
     st.dataframe(
         impact,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
