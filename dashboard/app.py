@@ -1018,9 +1018,9 @@ if page == "overview":
             T("Completed", "مكتمل"),
             T("Completed", "مكتمل"),
             T("Completed", "مكتمل"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار")
+            T("Awaiting sensor integration", "بانتظار ربط المستشعرات"),
+            T("Field validation planned", "التحقق الميداني مخطط له"),
+            T("Completed", "مكتمل")
         ]
     })
 
@@ -1182,11 +1182,11 @@ elif page == "farmguard":
             T("Actual readings recorded", "تسجيل قراءات فعلية")
         ],
         T("Status", "الحالة"): [
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار"),
-            T("Pending", "قيد الانتظار")
+            T("Awaiting hardware", "بانتظار الأجهزة"),
+            T("Calibration required", "المعايرة مطلوبة"),
+            T("Awaiting hardware", "بانتظار الأجهزة"),
+            T("Integration planned", "الربط مخطط له"),
+            T("Field readings not yet collected", "لم تُجمع قراءات ميدانية بعد")
         ]
     })
 
@@ -1331,7 +1331,13 @@ elif page == "coastguard":
                 T("Check sustained signal changes", "فحص التغيرات المستمرة في الإشارة"),
                 T("Arrange human verification", "ترتيب التحقق البشري")
             ],
-            T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
+            T("Status", "الحالة"): [
+                T("Baseline study planned", "دراسة خط الأساس مخطط لها"),
+                T("Comparison planned", "المقارنة مخطط لها"),
+                T("Controlled testing planned", "الاختبار المضبوط مخطط له"),
+                T("Monitoring planned", "الرصد مخطط له"),
+                T("Human verification required", "التحقق البشري مطلوب")
+            ]
         })
 
         st.dataframe(fluorescence, width="stretch", hide_index=True)
@@ -1360,7 +1366,13 @@ elif page == "coastguard":
                 T("Compare acoustic patterns", "مقارنة الأنماط الصوتية"),
                 T("Evaluate detection reliability", "تقييم موثوقية الكشف")
             ],
-            T("Status", "الحالة"): [T("Pending", "قيد الانتظار")] * 5
+            T("Status", "الحالة"): [
+                T("Sensor setup required", "إعداد المستشعر مطلوب"),
+                T("Baseline recording planned", "تسجيل خط الأساس مخطط له"),
+                T("Sample collection planned", "جمع العينات مخطط له"),
+                T("Pattern comparison planned", "مقارنة الأنماط مخطط لها"),
+                T("Reliability evaluation required", "تقييم الموثوقية مطلوب")
+            ]
         })
 
         st.dataframe(acoustic, width="stretch", hide_index=True)
