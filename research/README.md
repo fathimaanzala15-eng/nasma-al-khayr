@@ -6,11 +6,11 @@ This folder contains the research supporting Nasma Al-Khayr, developed by Team N
 
 | Folder | Research Area | Responsibility |
 |---|---|---|
-| 01_Problem_Background | Al Mirfa and Al Dhafra problem background | Team Leader |
-| 02_Soil_Salinity_FarmGuard | Soil salinity and agricultural monitoring | Teammate 2 |
-| 03_Coastal_Pollution_CoastGuard | Coastal pollution and environmental monitoring | Teammate 3 |
-| 04_Technical_Research | Technology, sensors and technical feasibility | Teammate 4 |
-| 05_Existing_Solutions | Existing solutions and innovation comparison | Teammate 5 |
+| 01_Problem_Background | Al Mirfa and Al Dhafra problem background | FATHIMA ANZALA |
+| 02_Soil_Salinity_FarmGuard | Soil salinity and agricultural monitoring | ANJALI JIJU|
+| 03_Coastal_Pollution_CoastGuard | Coastal pollution and environmental monitoring | FATHIMA BIND |
+| 04_Technical_Research | Technology, sensors and technical feasibility | AFRA |
+| 05_Existing_Solutions | Existing solutions and innovation comparison |LOVELIN |
 
 ## Contribution Guidelines
 
