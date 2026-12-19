@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="assets/nasma_logo.png" width="180" alt="Nasma Al-Khayr Logo">
+</p>
+
+<h1 align="center">Nasma Al-Khayr | نسمة الخير</h1>
 # Nasma Al-Khayr (نسمة الخير)
 
 ### An Integrated Coastal and Agricultural Environmental Monitoring Software Prototype for Al Dhafra, UAE
