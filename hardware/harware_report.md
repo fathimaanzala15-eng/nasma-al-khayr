@@ -34,10 +34,11 @@ It suits this project because one board covers most of what we need. It has anal
 *Figure 1. ESP32 board, top view*
 
 ![A white circuit board with holes](images/image2.png)
+*Figure 2. Bread board board, top view*
 
 ![A circuit board with a microchip](images/image3.png)
 
-*Figure 2. ESP32 board, close-up of the pin labels*
+*Figure 3. ESP32 board, close-up of the pin labels*
 
 ## 4. How the sensors will connect
 
