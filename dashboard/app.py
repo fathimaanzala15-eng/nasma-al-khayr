@@ -184,30 +184,19 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {{
 
 .block-container {{
     max-width: 1420px !important;
-    padding-top: 1.1rem !important;
+    padding-top: 2rem !important;
     padding-bottom: 3rem !important;
 }}
-
 header[data-testid="stHeader"] {{
+    height: 0 !important;
+    min-height: 0 !important;
+    background: transparent !important;
     border: none !important;
     box-shadow: none !important;
 }}
 
 [data-testid="stDecoration"] {{
     display: none !important;
-}}
-
-[data-testid="stToolbar"] {{
-    border: none !important;
-}}
-header[data-testid="stHeader"]::before {{
-    display: none !important;
-    content: none !important;
-}}
-
-header[data-testid="stHeader"]::after {{
-    display: none !important;
-    content: none !important;
 }}
 /* Sidebar matching HTML */
 [data-testid="stSidebar"] {{
