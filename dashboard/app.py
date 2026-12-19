@@ -1,30 +1,32 @@
 import html
-import streamlit as st
-from datetime import datetime
+import math
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
-from pathlib import Path
+import plotly.io as pio
+import streamlit as st
 from supabase import create_client
 
 # --------------------------------------------------
 # NASMA AL-KHAYR | نسمة الخير
 # NXTGEN - Environmental Monitoring Platform
-# Bilingual prototype dashboard
+# Bilingual prototype dashboard (HTML reference look)
 # --------------------------------------------------
 
 st.set_page_config(
-    page_title="نسمة الخير | NASMA AL-KHAYR",
+    page_title="Nasma Al-Khayr | نسمة الخير",
     page_icon="🌱",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
+
 # ---------------- SUPABASE CONNECTION ----------------
+
 
 @st.cache_resource
 def get_supabase_client():
     return create_client(
         st.secrets["supabase"]["url"],
-        st.secrets["supabase"]["key"]
+        st.secrets["supabase"]["key"],
     )
 
 
@@ -42,2394 +44,1731 @@ def get_active_alerts():
     return response.data
 
 
-def save_simulation_value(widget_key, saved_key):
-    st.session_state[saved_key] = st.session_state[widget_key]
-
-
-# ---------------- SIMULATION ALERT STATE ----------------
-if "simulation_alerts" not in st.session_state:
-    st.session_state.simulation_alerts = []
-
 try:
     active_alerts = get_active_alerts()
 except Exception as e:
     active_alerts = []
-    st.sidebar.warning(f"Alerts unavailable: {e}")
+    st.sidebar.warning("Alerts unavailable: " + str(e))
+# ---------------- LANGUAGE & SESSION STATE ----------------
 
-# ---------------- LANGUAGE SELECTOR ----------------
+if "lang" not in st.session_state:
+    st.session_state.lang = "en"
 
-st.sidebar.markdown("### 🌐 Language / اللغة")
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "overview"
 
-language = st.sidebar.radio(
-    "Choose language",
-    ["English", "العربية"],
-    horizontal=True,
-    label_visibility="collapsed"
+if "sim_uv" not in st.session_state:
+    st.session_state.sim_uv = 12.4
+
+if "sim_ec" not in st.session_state:
+    st.session_state.sim_ec = 2.8
+
+if "sim_moist" not in st.session_state:
+    st.session_state.sim_moist = 31
+
+if "sim_boat" not in st.session_state:
+    st.session_state.sim_boat = False
+
+if "sim_oil" not in st.session_state:
+    st.session_state.sim_oil = False
+
+if "sim_valve" not in st.session_state:
+    st.session_state.sim_valve = False
+
+if "test_records" not in st.session_state:
+    st.session_state.test_records = []
+
+is_arabic = st.session_state.lang == "ar"
+direction = "rtl" if is_arabic else "ltr"
+text_align = "right" if is_arabic else "left"
+
+
+def T(en: str, ar: str) -> str:
+    return ar if is_arabic else en
+
+
+def run_scenario(scenario: str):
+    if scenario == "oil":
+        st.session_state.sim_uv = 34.8
+        st.session_state.sim_oil = True
+        st.session_state.saved_fluorescence = 87
+        st.toast(T(
+            "Simulated fluorescence anomaly flagged. Ranger confirmation required.",
+            "تم رصد شذوذ محاكى في التألق. يلزم تأكيد المراقب."
+        ))
+    elif scenario == "salt":
+        st.session_state.sim_ec = 5.6
+        st.session_state.sim_valve = True
+        st.session_state.saved_farm_ec = 5.6
+        st.toast(T(
+            "Simulated soil salinity above trigger. Valve request previewed.",
+            "ملوحة التربة المحاكاة أعلى من العتبة. تمت معاينة طلب الصمام."
+        ))
+    elif scenario == "boat":
+        st.session_state.sim_boat = True
+        st.session_state.saved_acoustic = 78
+        st.toast(T(
+            "Simulated engine-like underwater noise event.",
+            "حدث ضجيج محاكى تحت الماء يشبه صوت المحركات."
+        ))
+
+
+def reset_sim():
+    st.session_state.sim_uv = 12.4
+    st.session_state.sim_ec = 2.8
+    st.session_state.sim_moist = 31
+    st.session_state.sim_boat = False
+    st.session_state.sim_oil = False
+    st.session_state.sim_valve = False
+    st.session_state.saved_farm_ec = None
+    st.session_state.saved_farm_moisture = None
+    st.session_state.saved_fluorescence = None
+    st.session_state.saved_acoustic = None
+    st.toast(T("Simulator readings reset.", "تمت إعادة ضبط قراءات المحاكي."))
+
+
+def sync_from_farm_sliders():
+    st.session_state.sim_ec = float(st.session_state.salt_slider)
+    st.session_state.sim_moist = int(st.session_state.moist_slider)
+    st.session_state.sim_valve = st.session_state.sim_ec >= 4.0
+    st.session_state.saved_farm_ec = st.session_state.sim_ec
+    st.session_state.saved_farm_moisture = st.session_state.sim_moist
+
+
+# ---------------- CONSTANTS & DATA ----------------
+
+AL_MIRFA_LAT = 24.09616
+AL_MIRFA_LON = 53.48707
+
+farm_trend_df = pd.DataFrame({
+    "Time": ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00"],
+    "Fluorescence (a.u.)": [11.8, 12.1, 12.0, 14.5, 13.4, 12.4],
+    "Soil EC (dS/m)": [2.4, 2.6, 2.8, 3.1, 3.0, 2.8],
+    "Soil Moisture (%)": [34, 33, 32, 30, 31, 31],
+})
+
+# ---------------- GLOBAL STYLES (HTML REFERENCE) ----------------
+
+st.markdown(f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {{
+    --bg: #f3f0e6;
+    --side: #e8eee5;
+    --panel: #fffdf7;
+    --panel2: #edf5f1;
+    --line: #d6e2dc;
+    --text: #203b3b;
+    --muted: #6f8581;
+    --green: #398b70;
+    --green2: #28765f;
+    --gold: #b58b4b;
+    --red: #c85f5f;
+    --blue: #78b8d2;
+    --shadow: 0 10px 28px rgba(55, 91, 85, 0.09);
+}}
+
+html, body, .stApp, [data-testid="stAppViewContainer"] {{
+    font-family: "DM Sans", sans-serif !important;
+    background:
+        radial-gradient(ellipse at 78% -10%, rgba(150, 205, 218, 0.30), transparent 42%),
+        linear-gradient(135deg, #f4f1e7 0%, #eef5f2 55%, #e8f2f4 100%) !important;
+    color: var(--text) !important;
+    direction: {direction};
+}}
+
+[data-testid="stMain"], [data-testid="stMainBlockContainer"] {{
+    background: transparent !important;
+}}
+
+.block-container {{
+    max-width: 1420px !important;
+    padding-top: 1.1rem !important;
+    padding-bottom: 3rem !important;
+}}
+
+header[data-testid="stHeader"] {{
+    background: rgba(243, 240, 230, 0.88) !important;
+    border-bottom: 1px solid var(--line);
+}}
+
+/* Sidebar matching HTML */
+[data-testid="stSidebar"] {{
+    background: #e9e4d8 !important;
+    border-right: 1px solid var(--line) !important;
+    direction: {direction};
+}}
+
+[data-testid="stSidebar"] > div:first-child {{
+    padding-top: 1.1rem;
+}}
+
+.nk-brand {{
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 4px 6px 18px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}}
+
+.nk-logo {{
+    height: 42px;
+    width: 42px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #a9d6df, #78ad9a);
+    display: grid;
+    place-items: center;
+    color: #234943;
+    font: 700 24px Georgia, serif;
+    box-shadow: 0 8px 20px rgba(86, 147, 137, 0.18);
+    flex-shrink: 0;
+}}
+
+.nk-brand-title {{
+    font: 800 13px "Manrope", sans-serif;
+    letter-spacing: 0.04em;
+    color: #244642;
+    line-height: 1.2;
+}}
+
+.nk-brand-sub {{
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 3px;
+}}
+
+.nk-side-label {{
+    color: #78918a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin: 16px 6px 8px;
+    text-align: {text_align};
+}}
+
+.nk-status-box {{
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #f7faf5;
+    margin-top: 12px;
+}}
+
+.nk-status-box small {{
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}}
+
+.nk-status-line {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--text);
+}}
+
+.nk-dot {{
+    height: 7px;
+    width: 7px;
+    border-radius: 50%;
+    background: #398b70;
+    display: inline-block;
+    flex-shrink: 0;
+}}
+
+.nk-dot.amber {{
+    background: #b58b4b;
+}}
+
+.nk-dot.red {{
+    background: #c85f5f;
+}}
+
+/* Sidebar navigation buttons */
+[data-testid="stSidebar"] [data-testid="stButton"] > button,
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"],
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {{
+    width: 100% !important;
+    justify-content: flex-start !important;
+    text-align: {text_align} !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #58716c !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    padding: 10px 12px !important;
+    margin: 2px 0 !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+}}
+
+[data-testid="stSidebar"] [data-testid="stButton"] > button:hover,
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]:hover,
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:hover {{
+    background: #dcebe7 !important;
+    color: #244b45 !important;
+}}
+
+[data-testid="stSidebar"] [data-testid="stButton"] > button[kind="primary"],
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {{
+    background: linear-gradient(90deg, #d7ebe5, #e5f0ed) !important;
+    border: 1px solid #b9d7cd !important;
+    color: #24594b !important;
+    font-weight: 700 !important;
+}}
+
+/* Topbar strip */
+.nk-topbar {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(214, 226, 220, 0.85);
+    gap: 12px;
+    flex-wrap: wrap;
+}}
+
+.nk-crumb {{
+    font-size: 12px;
+    color: var(--muted);
+}}
+
+.nk-crumb strong {{
+    color: var(--text);
+    font-weight: 600;
+}}
+
+.nk-pills {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}}
+
+.nk-pill {{
+    border: 1px solid var(--line);
+    background: #fffdf8;
+    color: #526c67;
+    padding: 6px 11px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}}
+
+.nk-pill.primary {{
+    background: #dceee8;
+    border-color: #b6d8ca;
+    color: #285d4e;
+}}
+
+/* Hero header */
+.nk-hero-eyebrow {{
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--green2);
+    font-weight: 700;
+    margin-bottom: 6px;
+    text-align: {text_align};
+}}
+
+.nk-hero-title {{
+    font-family: "Manrope", sans-serif !important;
+    font-size: clamp(26px, 3vw, 36px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em !important;
+    color: #203b3b !important;
+    margin: 0 0 8px 0 !important;
+    line-height: 1.15 !important;
+    text-align: {text_align};
+}}
+
+.nk-hero-title span {{
+    color: var(--green);
+}}
+
+.nk-hero-sub {{
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 0;
+    max-width: 720px;
+    text-align: {text_align};
+}}
+
+/* Cards & panels */
+[data-testid="stVerticalBlockBorderWrapper"] {{
+    background: linear-gradient(145deg, #fffef9, #f8fbf7) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--shadow) !important;
+}}
+
+.nk-card-head {{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}}
+
+.nk-card-title {{
+    font-family: "Manrope", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #203b3b;
+    margin: 0;
+}}
+
+.nk-card-sub {{
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+}}
+
+.nk-tag {{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #e3f0e9;
+    color: #39745f;
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}}
+
+.nk-tag.amber {{
+    background: #f4eddd;
+    color: #92713b;
+}}
+
+.nk-tag.red {{
+    background: #f6e5e1;
+    color: #b75b55;
+}}
+
+/* Gauges */
+.nk-gauge-grid {{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}}
+
+.nk-gauge {{
+    background: #f2f7f3;
+    border: 1px solid #d9e7e0;
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+}}
+
+.nk-ring {{
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    margin: 4px auto 9px;
+    display: grid;
+    place-items: center;
+    position: relative;
+}}
+
+.nk-ring::before {{
+    content: "";
+    position: absolute;
+    inset: 7px;
+    background: #f2f7f3;
+    border-radius: 50%;
+}}
+
+.nk-ring b {{
+    position: relative;
+    font-family: "Manrope", sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #203b3b;
+}}
+
+.nk-gauge strong {{
+    display: block;
+    font-size: 11.5px;
+    color: #203b3b;
+}}
+
+.nk-gauge small {{
+    color: var(--muted);
+    font-size: 10px;
+}}
+
+/* Alert rows */
+.nk-alert-row {{
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #dce8e2;
+    background: #f7faf6;
+    border-radius: 11px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+}}
+
+.nk-alert-row:last-child {{
+    margin-bottom: 0;
+}}
+
+.nk-alert-sym {{
+    height: 26px;
+    width: 26px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: #f5e5e1;
+    color: #bd6258;
+    font-weight: 700;
+    font-size: 12px;
+}}
+
+.nk-alert-sym.green {{
+    background: #e1f0e8;
+    color: #398b70;
+}}
+
+.nk-alert-row strong {{
+    display: block;
+    font-size: 12px;
+    color: #203b3b;
+    margin-bottom: 2px;
+}}
+
+.nk-alert-row small {{
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+}}
+
+.nk-alert-time {{
+    margin-left: auto;
+    color: #80948d;
+    font-size: 10px;
+    white-space: nowrap;
+}}
+
+/* Module cards */
+.nk-mod-card {{
+    padding: 16px;
+    border: 1px solid var(--line);
+    background: #fffdf8;
+    border-radius: 14px;
+    height: 100%;
+}}
+
+.nk-mod-card h4 {{
+    font-family: "Manrope", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 10px 0 6px;
+    color: #203b3b;
+}}
+
+.nk-mod-card p {{
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0;
+}}
+
+.nk-notice {{
+    padding: 12px 14px;
+    border-radius: 11px;
+    background: #f5efdf;
+    border: 1px solid #e5d8b7;
+    color: #80683d;
+    font-size: 12px;
+    line-height: 1.55;
+    margin-top: 10px;
+}}
+
+.nk-footer {{
+    color: #80958d;
+    font-size: 10.5px;
+    text-align: center;
+    letter-spacing: 0.06em;
+    margin-top: 28px;
+}}
+
+/* Metrics & buttons */
+[data-testid="stMetric"] {{
+    background: #fffdf8 !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    box-shadow: 0 5px 18px rgba(55, 91, 85, 0.05) !important;
+}}
+
+[data-testid="stMetricLabel"] p {{
+    color: var(--muted) !important;
+    font-size: 12px !important;
+}}
+
+[data-testid="stMetricValue"] {{
+    color: #244b48 !important;
+    font-family: "Manrope", sans-serif !important;
+    font-weight: 800 !important;
+}}
+
+[data-testid="stButton"] > button,
+[data-testid="stDownloadButton"] > button,
+[data-testid="stFormSubmitButton"] > button,
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-primary"] {{
+    border-radius: 10px !important;
+    font-weight: 650 !important;
+    white-space: nowrap !important;
+    max-width: 100% !important;
+}}
+
+[data-testid="stButton"] > button[kind="primary"],
+[data-testid="stFormSubmitButton"] > button[kind="primary"],
+[data-testid="stBaseButton-primary"] {{
+    background: #4d987f !important;
+    border-color: #3e876f !important;
+    color: #ffffff !important;
+}}
+
+[data-testid="stPlotlyChart"] {{
+    background: #fffdf8 !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    padding: 6px !important;
+}}
+</style>
+""", unsafe_allow_html=True)
+
+pio.templates["nasma_coastal"] = pio.templates["plotly_white"]
+pio.templates["nasma_coastal"].layout.update(
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+    font=dict(family="DM Sans, sans-serif", color="#203b3b"),
+    colorway=["#398b70", "#78b8d2", "#b58b4b", "#c85f5f"],
+    xaxis=dict(gridcolor="#d7e4df", linecolor="#c8d8d0"),
+    yaxis=dict(gridcolor="#d7e4df", linecolor="#c8d8d0"),
+    margin=dict(l=16, r=16, t=32, b=16),
 )
 
-is_arabic = language == "العربية"
+# ---------------- HELPERS ----------------
 
 
+def gauge_ring_html(pct: float, color_css: str, label_text: str, title: str, sub: str) -> str:
+    clamped = max(0, min(100, pct))
+    return (
+        f'<div class="nk-gauge">'
+        f'<div class="nk-ring" style="background: conic-gradient({color_css} {clamped}%, #dce8e2 0);">'
+        f'<b>{html.escape(label_text)}</b>'
+        f'</div>'
+        f'<strong>{html.escape(title)}</strong>'
+        f'<small>{html.escape(sub)}</small>'
+        f'</div>'
+    )
 
-def T(english, arabic):
-    """Return text in the selected language."""
-    return arabic if is_arabic else english
-def render_almirfa_map(height=420):
-    import math
 
+def render_almirfa_map(height: int = 310):
     fig = go.Figure()
 
     def make_zone(center_lat, center_lon, radius_lat, radius_lon, rotation=0):
-        points = []
-        angle = math.radians(rotation)
-
+        pts = []
+        ang = math.radians(rotation)
         for i in range(73):
             t = 2 * math.pi * i / 72
             x = radius_lon * math.cos(t)
             y = radius_lat * math.sin(t)
-            lon_offset = x * math.cos(angle) - y * math.sin(angle)
-            lat_offset = x * math.sin(angle) + y * math.cos(angle)
-            points.append((center_lat + lat_offset, center_lon + lon_offset))
-
-        return points
+            lon_off = x * math.cos(ang) - y * math.sin(ang)
+            lat_off = x * math.sin(ang) + y * math.cos(ang)
+            pts.append((center_lat + lat_off, center_lon + lon_off))
+        return pts
 
     coast = make_zone(24.105, 53.480, 0.006, 0.021, -20)
-
     fig.add_trace(go.Scattermap(
         lat=[p[0] for p in coast],
         lon=[p[1] for p in coast],
         mode="lines",
         fill="toself",
-        fillcolor="rgba(35, 125, 220, 0.20)",
-        line=dict(width=0),
-        name=T("CoastGuard | Coastal Monitoring", "CoastGuard"),
-        hoverinfo="skip"
+        fillcolor="rgba(57, 139, 112, 0.22)",
+        line=dict(width=1.5, color="#398b70"),
+        name=T("CoastGuard | Coastal Zone", "حارس الساحل | المنطقة الساحلية"),
+        hoverinfo="skip",
     ))
 
     farm = make_zone(24.078, 53.515, 0.008, 0.016, 25)
-
     fig.add_trace(go.Scattermap(
         lat=[p[0] for p in farm],
         lon=[p[1] for p in farm],
         mode="lines",
         fill="toself",
-        fillcolor="rgba(40, 160, 105, 0.20)",
-        line=dict(width=0),
-        name=T("FarmGuard | Agricultural Monitoring", "FarmGuard"),
-        hoverinfo="skip"
+        fillcolor="rgba(181, 139, 75, 0.20)",
+        line=dict(width=1.5, color="#b58b4b"),
+        name=T("FarmGuard | Agricultural Zone", "حارس المزرعة | المنطقة الزراعية"),
+        hoverinfo="skip",
     ))
 
     fig.add_trace(go.Scattermap(
         lat=[AL_MIRFA_LAT],
         lon=[AL_MIRFA_LON],
         mode="markers+text",
-        marker=dict(size=12, color="#E5A93D"),
+        marker=dict(size=13, color="#28765f"),
         text=[T("Al Mirfa", "المرفأ")],
         textposition="top right",
-        textfont=dict(size=13, color="#263445"),
-        name=T("Al Mirfa Reference", "الموقع المرجعي للمرفأ")
+        textfont=dict(size=12, color="#203b3b"),
+        name=T("Al Mirfa Reference", "موقع المرفأ المرجعي"),
     ))
 
     fig.update_layout(
+        template="nasma_coastal",
         map=dict(
             style="carto-positron",
             center=dict(lat=AL_MIRFA_LAT, lon=AL_MIRFA_LON),
-            zoom=12
+            zoom=12,
         ),
         height=height,
-        margin=dict(l=0, r=0, t=10, b=10),
+        margin=dict(l=0, r=0, t=6, b=6),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=0,
+            y=0.01,
             xanchor="left",
-            x=0,
-            font=dict(size=11)
-        )
+            x=0.01,
+            bgcolor="rgba(255, 253, 247, 0.88)",
+            font=dict(size=11, color="#203b3b"),
+        ),
     )
 
-    st.plotly_chart(fig, width="stretch")
-
+    st.plotly_chart(fig, use_container_width=True)
     st.caption(T(
-        "Conceptual monitoring zones only. Shapes and boundaries are illustrative and require local field verification. No sensor deployment is confirmed.",
-        "مناطق رصد تصورية فقط. الأشكال والحدود توضيحية وتتطلب التحقق الميداني المحلي. لم يتم تأكيد تركيب أي مستشعرات."
+        "Schematic monitoring layout — not a navigational or surveyed map. No sensor deployment is confirmed.",
+        "مخطط رصد توضيحي — ليس خريطة ملاحية أو مساحية. لم يتم تأكيد تركيب أي مستشعرات."
     ))
 
 
-# ---------------- LIVE ALERTS ----------------
+def build_alerts_list():
+    items = []
 
-st.sidebar.markdown("""
-<style>
-@keyframes nasmaGlow {
-    0%, 100% {
-        box-shadow: 0 0 5px rgba(255, 40, 40, 0.35),
-                    0 0 12px rgba(255, 40, 40, 0.2);
-    }
-    50% {
-        box-shadow: 0 0 12px rgba(255, 40, 40, 0.8),
-                    0 0 24px rgba(255, 40, 40, 0.4);
-    }
-}
-
-.nasma-alert {
-    background: linear-gradient(135deg, #350909, #651010);
-    border: 1px solid #ff3838;
-    border-left: 4px solid #ff2525;
-    border-radius: 9px;
-    padding: 12px;
-    margin: 10px 0;
-    animation: nasmaGlow 2s ease-in-out infinite;
-}
-
-.nasma-alert-heading {
-    color: #ff5555;
-    font-size: 13px;
-    font-weight: 800;
-    margin-bottom: 7px;
-}
-
-.nasma-alert-title {
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 5px;
-}
-
-.nasma-alert-message {
-    color: #ffdede;
-    font-size: 12px;
-    line-height: 1.5;
-}
-</style>
-""", unsafe_allow_html=True)
-
-st.sidebar.markdown("---")
-st.sidebar.subheader(T("Active Alerts", "التنبيهات النشطة"))
-
-
-# Build conditional alerts from simulation widget values
-simulation_alerts = []
-
-farm_ec = st.session_state.get("saved_farm_ec")
-farm_moisture = st.session_state.get("saved_farm_moisture")
-fluorescence = st.session_state.get("saved_fluorescence")
-acoustic = st.session_state.get("saved_acoustic")
-
-if farm_ec is not None:
-    if farm_ec >= 8:
-        simulation_alerts.append({
-            "module": "FarmGuard",
-            "severity": "warning",
-            "title": T("SIMULATION — High soil EC", "محاكاة — ارتفاع ملوحة التربة"),
-            "message": T("Illustrative high EC threshold crossed. Further soil testing is recommended.",
-                         "تم تجاوز عتبة التوصيل الكهربائي التوضيحية. يُوصى بفحص التربة.")
-        })
-    elif farm_ec >= 4:
-        simulation_alerts.append({
-            "module": "FarmGuard",
-            "severity": "warning",
-            "title": T("SIMULATION — Elevated soil EC", "محاكاة — ارتفاع التوصيل الكهربائي"),
-            "message": T("Illustrative EC threshold crossed. Verify with a calibrated method.",
-                         "تم تجاوز عتبة التوصيل الكهربائي التوضيحية. يلزم التحقق بطريقة معايرة.")
+    if st.session_state.sim_oil:
+        items.append({
+            "sym": "!",
+            "green": False,
+            "title": T("Fluorescence anomaly flagged", "تم رصد شذوذ في التألق"),
+            "msg": T(
+                "Sustained anomaly simulation · ranger confirmation required.",
+                "محاكاة شذوذ مستمر · يلزم تأكيد المراقب البيئي."
+            ),
+            "time": T("Now", "الآن"),
         })
 
-if farm_moisture is not None:
-    if farm_moisture < 20:
-        simulation_alerts.append({
-            "module": "FarmGuard",
-            "severity": "warning",
-            "title": T("SIMULATION — Low soil moisture", "محاكاة — انخفاض رطوبة التربة"),
-            "message": T("Low moisture example threshold crossed. Review irrigation conditions.",
-                         "تم تجاوز عتبة انخفاض الرطوبة التوضيحية. راجع ظروف الري.")
-        })
-    elif farm_moisture > 80:
-        simulation_alerts.append({
-            "module": "FarmGuard",
-            "severity": "warning",
-            "title": T("SIMULATION — High soil moisture", "محاكاة — ارتفاع رطوبة التربة"),
-            "message": T("High moisture example threshold crossed. Review possible over-irrigation.",
-                         "تم تجاوز عتبة ارتفاع الرطوبة التوضيحية. راجع احتمال الإفراط في الري.")
+    if st.session_state.sim_boat:
+        items.append({
+            "sym": "⌁",
+            "green": True,
+            "title": T("Boat-noise event", "حدث ضجيج القوارب"),
+            "msg": T(
+                "Engine-like acoustic activity · illustrative event.",
+                "نشاط صوتي يشبه المحركات · حدث توضيحي."
+            ),
+            "time": T("Now", "الآن"),
         })
 
-if fluorescence is not None and fluorescence >= 60:
-    simulation_alerts.append({
-        "module": "CoastGuard",
-        "severity": "warning",
-        "title": T("SIMULATION — Fluorescence review", "محاكاة — مراجعة مؤشر التألق"),
-        "message": T("Illustrative score crossed. Human verification is required; this is not a confirmed spill detection.",
-                     "تم تجاوز النتيجة التوضيحية. يلزم التحقق البشري؛ وهذا ليس كشفاً مؤكداً عن تسرب.")
-    })
+    if st.session_state.sim_ec >= 4.0:
+        items.append({
+            "sym": "♧",
+            "green": True,
+            "title": T("Soil salinity above trigger", "ملوحة التربة أعلى من العتبة"),
+            "msg": T(
+                "Valve request shown with safety conditions required.",
+                "تم عرض طلب فتح الصمام مع اشتراط شروط السلامة."
+            ),
+            "time": T("Now", "الآن"),
+        })
 
-if acoustic is not None and acoustic >= 60:
-    simulation_alerts.append({
-        "module": "CoastGuard",
-        "severity": "warning",
-        "title": T("SIMULATION — Acoustic review", "محاكاة — مراجعة النشاط الصوتي"),
-        "message": T("Illustrative score crossed. Human review is required; this does not identify a boat or animal.",
-                     "تم تجاوز النتيجة التوضيحية. يلزم التحقق البشري؛ ولا يحدد ذلك قارباً أو حيواناً.")
-    })
+    # Include optional slider-based simulation alerts if set separately
+    for key, title_en, title_ar, msg_en, msg_ar, cond in [
+        (
+            "saved_farm_moisture",
+            "Simulated soil moisture alert",
+            "تنبيه رطوبة التربة المحاكاة",
+            "Illustrative moisture boundary crossed. Review irrigation state.",
+            "تم تجاوز حد الرطوبة التوضيحي. راجع حالة الري.",
+            lambda v: v is not None and (v < 20 or v > 80),
+        ),
+    ]:
+        val = st.session_state.get(key)
+        if cond(val):
+            items.append({
+                "sym": "◌",
+                "green": True,
+                "title": T(title_en, title_ar),
+                "msg": T(msg_en, msg_ar),
+                "time": T("Sim", "محاكاة"),
+            })
 
-all_alerts = (active_alerts or []) + simulation_alerts
+    for a in active_alerts or []:
+        items.append({
+            "sym": "▲",
+            "green": False,
+            "title": a.get("title") or T("Active alert", "تنبيه نشط"),
+            "msg": a.get("message") or "",
+            "time": str(a.get("module") or "DB"),
+        })
 
-if all_alerts:
-    for alert in all_alerts:
-        if is_arabic:
-            module_text = {
-                "FarmGuard": "حارس المزرعة",
-                "CoastGuard": "حارس الساحل"
-            }
-            severity_text = {
-                "warning": "تحذير",
-                "critical": "حرج",
-                "info": "معلومات"
-            }
-            title_text = {
-                "TEST ALERT — FarmGuard": "تنبيه تجريبي — حارس المزرعة"
-            }
-            message_text = {
-                "This is a controlled test to verify that Nasma Al-Khayr can display live alerts from Supabase.":
-                "هذا اختبار للتحقق من قدرة نظام نسمة الخير على عرض التنبيهات المباشرة من قاعدة بيانات Supabase."
-            }
+    return items
 
-            module = module_text.get(alert.get("module"), alert.get("module", "System"))
-            severity = severity_text.get(alert.get("severity", "warning"), "تحذير")
-            title = title_text.get(alert.get("title"), alert.get("title", ""))
-            message = message_text.get(alert.get("message"), alert.get("message", ""))
-        else:
-            module = alert.get("module", "System")
-            severity = alert.get("severity", "warning").upper()
-            title = alert.get("title", "")
-            message = alert.get("message", "")
 
-        module = html.escape(str(module))
-        severity = html.escape(str(severity))
-        title = html.escape(str(title))
-        message = html.escape(str(message))
+# ---------------- SIDEBAR ----------------
 
-        st.sidebar.markdown(
-            f"""
-            <div class="nasma-alert">
-                <div class="nasma-alert-heading">
-                    {module} | {severity}
-                </div>
-                <div class="nasma-alert-title">{title}</div>
-                <div class="nasma-alert-message">{message}</div>
+nav_items = [
+    ("overview", "◫", "Overview", "نظرة عامة"),
+    ("farmguard", "♧", "FarmGuard", "حماية المزارع"),
+    ("coastguard", "≋", "CoastGuard", "حماية الساحل"),
+    ("testing", "⌁", "Testing & Calibration", "الاختبار والمعايرة"),
+    ("research", "▤", "About & Research", "حول المشروع والبحث"),
+    ("sustainability", "♻", "Sustainability & Cost", "الاستدامة والتكلفة"),
+]
+
+with st.sidebar:
+    st.markdown(
+        """
+        <div class="nk-brand">
+            <div class="nk-logo">ن</div>
+            <div>
+                <div class="nk-brand-title">NASMA AL-KHAYR</div>
+                <span class="nk-brand-sub">Environmental intelligence</span>
             </div>
-            """,
-            unsafe_allow_html=True
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        f'<div class="nk-side-label">{T("WORKSPACE", "مساحة العمل")}</div>',
+        unsafe_allow_html=True,
+    )
+
+    for key, ico, en_lbl, ar_lbl in nav_items:
+        is_current = st.session_state.active_page == key
+        label_str = f"{ico}   {T(en_lbl, ar_lbl)}"
+        if st.button(
+            label_str,
+            key=f"nav_{key}",
+            use_container_width=True,
+            type="primary" if is_current else "secondary",
+        ):
+            st.session_state.active_page = key
+            st.rerun()
+
+    alerts_now = build_alerts_list()
+    st.markdown(
+        f'<div class="nk-side-label">{T("ACTIVE ALERTS", "التنبيهات النشطة")} ({len(alerts_now)})</div>',
+        unsafe_allow_html=True,
+    )
+
+    if alerts_now:
+        for al in alerts_now[:4]:
+            sym_cls = "nk-alert-sym green" if al["green"] else "nk-alert-sym"
+            st.markdown(
+                f"""
+                <div class="nk-alert-row">
+                    <div class="{sym_cls}">{html.escape(al["sym"])}</div>
+                    <div>
+                        <strong>{html.escape(al["title"])}</strong>
+                        <small>{html.escape(al["msg"])}</small>
+                    </div>
+                    <span class="nk-alert-time">{html.escape(al["time"])}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+    else:
+        st.caption(T("No active alerts.", "لا توجد تنبيهات نشطة."))
+
+    st.markdown(
+        f"""
+        <div class="nk-status-box">
+            <small>{T("PROTOTYPE ENVIRONMENT", "بيئة النموذج الأولي")}</small>
+            <div class="nk-status-line">
+                <span class="nk-dot amber"></span>
+                <span>{T("Simulator mode · No live hardware", "وضع المحاكاة · لا توجد أجهزة حية")}</span>
+            </div>
+            <div class="nk-status-line">
+                <span class="nk-dot"></span>
+                <span>{T("Interface ready", "الواجهة جاهزة")}</span>
+            </div>
+        </div>
+        <div class="nk-side-label">NASMA AL-KHAYR · UAE</div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+active_page = st.session_state.active_page
+current_nav_tuple = next(item for item in nav_items if item[0] == active_page)
+current_page_label = T(current_nav_tuple[2], current_nav_tuple[3])
+
+# ---------------- TOPBAR ----------------
+
+top_left, top_right = st.columns([0.45, 0.55], vertical_alignment="center")
+with top_left:
+    st.markdown(
+        f"""
+        <div class="nk-crumb">
+            {T("Workspace", "مساحة العمل")} &nbsp;/&nbsp; <strong>{html.escape(current_page_label)}</strong>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with top_right:
+    b_col1, b_col2, b_col3 = st.columns([1.15, 1.05, 1.25], vertical_alignment="center")
+    with b_col1:
+        st.markdown(
+            '<div class="nk-pill" style="width:100%;justify-content:center;white-space:nowrap;">◷ GST (+04)</div>',
+            unsafe_allow_html=True,
         )
-else:
-    st.sidebar.success(
-        T("No active alerts", "لا توجد تنبيهات نشطة")
-    )
-
-# ---------------- RTL / LTR DESIGN ----------------
-
-direction = "rtl" if is_arabic else "ltr"
-alignment = "right" if is_arabic else "left"
-
-st.markdown(f"""
-<style>
-    .block-container {{
-        padding-top: 2rem;
-        max-width: 1300px;
-    }}
-
-    .stApp {{
-        direction: {direction};
-    }}
-
-    section[data-testid="stSidebar"] {{
-        direction: {direction};
-    }}
-
-    .stMarkdown,
-    [data-testid="stCaptionContainer"],
-    [data-testid="stMetricLabel"],
-    [data-testid="stMetricValue"] {{
-        text-align: {alignment};
-    }}
-
-    .hero {{
-        background: linear-gradient(110deg, #123d35, #22745c);
-        padding: 25px;
-        border-radius: 15px;
-        color: white;
-        margin-bottom: 20px;
-        direction: {direction};
-        text-align: {alignment};
-    }}
-
-    .hero h1 {{
-        color: white;
-    }}
-
-    .hero p {{
-        color: white;
-    }}
-</style>
-""", unsafe_allow_html=True)
-
-
-
-# PROFESSIONAL MODULE ICONS
-st.markdown("""
-<style>
-.module-heading {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 10px 0 18px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid #DFE7E1;
-}
-.module-heading[dir="rtl"] {
-    flex-direction: row-reverse;
-    text-align: right;
-}
-.module-icon {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    background: #E7F0EA;
-}
-.module-icon svg {
-    width: 29px;
-    height: 29px;
-}
-.module-kicker {
-    color: #73847B;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    margin-bottom: 4px;
-}
-.module-title {
-    color: #123D35;
-    font-size: 25px;
-    font-weight: 750;
-    line-height: 1.4;
-}
-.module-number {
-    margin-left: auto;
-    color: #B3C4B9;
-    font-size: 13px;
-    font-weight: 700;
-}
-.module-heading[dir="rtl"] .module-number {
-    margin-left: 0;
-    margin-right: auto;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# NASMA HIGH TECH OVERRIDE
-st.markdown(r"""
-<style>
-:root {
-    --nk-bg: #081713;
-    --nk-panel: #102820;
-    --nk-panel2: #142F27;
-    --nk-line: #25483D;
-    --nk-emerald: #43D6AD;
-    --nk-cyan: #45C5D0;
-    --nk-gold: #D2AF70;
-    --nk-text: #E6F2EB;
-    --nk-muted: #91ADA0;
-}
-
-/* Main technology workspace */
-.stApp,
-[data-testid="stAppViewContainer"] {
-    background:
-        radial-gradient(
-            ellipse at 82% 0%,
-            rgba(35, 115, 91, 0.20),
-            transparent 42%
-        ),
-        radial-gradient(
-            ellipse at 5% 65%,
-            rgba(37, 110, 110, 0.10),
-            transparent 35%
-        ),
-        var(--nk-bg) !important;
-    color: var(--nk-text) !important;
-}
-
-[data-testid="stMain"],
-[data-testid="stMainBlockContainer"] {
-    background: transparent !important;
-}
-
-.block-container {
-    max-width: 1460px;
-    padding-top: 2.1rem;
-    padding-bottom: 3rem;
-}
-
-/* Top application chrome */
-header[data-testid="stHeader"] {
-    background: rgba(8, 23, 19, 0.84) !important;
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background: linear-gradient(
-        180deg,
-        #06130F,
-        #0B211A
-    ) !important;
-    border-right: 1px solid var(--nk-line);
-}
-
-[data-testid="stSidebar"] * {
-    color: var(--nk-text);
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    border-radius: 10px;
-    padding: 8px 11px;
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: rgba(67, 214, 173, 0.10);
-}
-
-/* Typography */
-h1, h2, h3, h4 {
-    color: #EDF8F2 !important;
-    letter-spacing: -0.35px;
-}
-
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stCaptionContainer"] {
-    color: #B5CBBF;
-}
-
-/* Brand header */
-.brand-header {
-    background:
-        radial-gradient(
-            circle at 85% 20%,
-            rgba(67, 214, 173, 0.17),
-            transparent 35%
-        ),
-        linear-gradient(110deg, #0D2921, #123C31, #10483F) !important;
-    border: 1px solid #2A5A49 !important;
-    border-left: 3px solid var(--nk-emerald);
-    border-radius: 17px !important;
-    box-shadow:
-        0 12px 35px rgba(0, 0, 0, 0.23),
-        inset 0 1px 0 rgba(255,255,255,0.04);
-    position: relative;
-    overflow: hidden;
-}
-
-.brand-eyebrow,
-.brand-meta span {
-    color: var(--nk-gold) !important;
-}
-
-.brand-monogram {
-    background: linear-gradient(145deg, #E1C88E, #AE9259) !important;
-    box-shadow: 0 0 22px rgba(210,175,112,0.14);
-}
-
-.brand-name,
-.brand-latin,
-.brand-arabic,
-.brand-meta strong {
-    color: #F1F8F4 !important;
-}
-
-.brand-subtitle {
-    color: #A8C8B9 !important;
-}
-
-.brand-meta {
-    background: rgba(3, 20, 15, 0.30) !important;
-    border-color: #386352 !important;
-}
-
-/* Measurement panels */
-[data-testid="stMetric"] {
-    background: linear-gradient(
-        145deg,
-        #122D25,
-        #0D241D
-    ) !important;
-    border: 1px solid #294D3F !important;
-    border-top: 2px solid #368C70 !important;
-    border-left: 1px solid #294D3F !important;
-    border-radius: 14px !important;
-    padding: 20px !important;
-    min-height: 108px;
-    box-shadow: 0 7px 24px rgba(0,0,0,0.16);
-}
-
-[data-testid="stMetricLabel"] {
-    color: #9BB8A9 !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stMetricValue"] {
-    color: var(--nk-emerald) !important;
-    font-weight: 750 !important;
-}
-
-[data-testid="stMetricDelta"] {
-    color: var(--nk-cyan) !important;
-}
-
-/* Module cards */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(16, 40, 32, 0.92) !important;
-    border: 1px solid #294E40 !important;
-    border-radius: 15px !important;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.14);
-}
-
-/* Chart containers */
-[data-testid="stPlotlyChart"] {
-    background: #0D231D !important;
-    border: 1px solid #24473B !important;
-    border-radius: 14px !important;
-    padding: 9px !important;
-}
-
-/* Tables */
-[data-testid="stDataFrame"] {
-    background: #102820 !important;
-    border: 1px solid #294D40 !important;
-    border-radius: 12px !important;
-    overflow: hidden;
-}
-
-/* Notices and interactive elements */
-[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-
-.stButton button,
-.stDownloadButton button {
-    border-radius: 9px;
-    font-weight: 650;
-    transition: all 0.2s ease;
-}
-
-.stButton button[kind="primary"] {
-    background: #177C62;
-    border-color: #43D6AD;
-    color: white;
-}
-
-.stButton button:hover {
-    border-color: var(--nk-emerald);
-    box-shadow: 0 0 14px rgba(67,214,173,0.13);
-}
-
-hr {
-    border-color: #25483D !important;
-}
-
-[data-testid="stExpander"] {
-    background: #102820;
-    border-color: #294D40;
-    border-radius: 12px;
-}
-
-/* Professional section icons */
-[data-testid="stMarkdownContainer"] .material-symbols-rounded {
-    color: var(--nk-emerald);
-    font-size: 36px !important;
-}
-
-/* Arabic compatibility */
-.brand-header[dir="rtl"] {
-    border-left: 1px solid #2A5A49;
-    border-right: 3px solid var(--nk-emerald);
-}
-
-@media(max-width: 700px) {
-    .block-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-    .brand-header {
-        padding: 20px;
-    }
-    .brand-name {
-        font-size: 20px;
-    }
-}
-</style>
-""", unsafe_allow_html=True)
-
-# Custom Plotly chart appearance
-import plotly.io as pio
-
-pio.templates["nasma_tech"] = pio.templates["plotly_dark"]
-pio.templates["nasma_tech"].layout.update(
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(
-        family="Inter, sans-serif",
-        color="#D9EAE1"
-    ),
-    colorway=[
-        "#43D6AD",
-        "#45C5D0",
-        "#D2AF70",
-        "#92BFA6",
-        "#7897D5"
-    ],
-    xaxis=dict(
-        gridcolor="#234438",
-        zerolinecolor="#234438",
-        linecolor="#315C4D"
-    ),
-    yaxis=dict(
-        gridcolor="#234438",
-        zerolinecolor="#234438",
-        linecolor="#315C4D"
-    ),
-    margin=dict(l=18, r=18, t=52, b=18)
-)
-px.defaults.template = "nasma_tech"
-
-
-
-# CLICK NAVIGATION STYLE
-st.markdown("""
-<style>
-[data-testid="stSidebar"] .stButton button {
-    width: 100%;
-    min-height: 46px;
-    justify-content: flex-start;
-    text-align: left;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.035);
-    border: 1px solid transparent;
-    color: #C5D8CE;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 14px;
-    margin: 3px 0;
-    transition: all 0.2s ease;
-}
-
-[data-testid="stSidebar"] .stButton button:hover {
-    background: rgba(67,214,173,0.10);
-    border-color: rgba(67,214,173,0.35);
-    color: #FFFFFF;
-    transform: translateX(2px);
-}
-
-[data-testid="stSidebar"] .stButton button[kind="primary"],
-[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
-    background: linear-gradient(
-        100deg,
-        rgba(67,214,173,0.19),
-        rgba(67,214,173,0.07)
-    );
-    border: 1px solid rgba(67,214,173,0.42);
-    color: #E7FFF4;
-    box-shadow: inset 3px 0 0 #43D6AD;
-    font-weight: 700;
-}
-
-[data-testid="stSidebar"] .stButton button:focus {
-    outline: 2px solid #43D6AD;
-    outline-offset: 2px;
-}
-
-/* Arabic navigation alignment */
-[data-testid="stSidebar"] .stButton button {
-    direction: var(--nk-nav-direction, ltr);
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# ---------------- PROJECT DATA ----------------
-
-farm_data = pd.DataFrame({
-    "Time": ["08:00", "09:00", "10:00", "11:00", "12:00"],
-    "Soil EC": [2.4, 2.6, 2.8, 3.1, 3.0],
-    "Soil Moisture": [34, 33, 32, 30, 31]
-})
-
-AL_MIRFA_LAT = 24.09616
-AL_MIRFA_LON = 53.48707
-
-
-
-OVERVIEW_ICON = """
-<svg viewBox="0 0 48 48" fill="none"
-xmlns="http://www.w3.org/2000/svg">
-<g stroke="#1C7563" stroke-width="2"
-stroke-linecap="round" stroke-linejoin="round">
-<rect x="7" y="7" width="15" height="14" rx="2"/>
-<rect x="26" y="7" width="15" height="14" rx="2"/>
-<rect x="7" y="26" width="15" height="15" rx="2"/>
-<path d="M29 37L34 32L37 35L42 28"/>
-</g>
-</svg>
-"""
-
-FARM_ICON = """
-<svg viewBox="0 0 48 48" fill="none"
-xmlns="http://www.w3.org/2000/svg">
-<g stroke="#1C7563" stroke-width="2"
-stroke-linecap="round" stroke-linejoin="round">
-<path d="M24 40V18"/>
-<path d="M24 27C11 27 8 18 10 8C21 8 27 13 24 27Z"/>
-<path d="M24 32C24 20 33 13 41 13C42 24 36 32 24 32Z"/>
-<path d="M16 22L24 27L33 20"/>
-</g>
-</svg>
-"""
-
-COAST_ICON = """
-<svg viewBox="0 0 48 48" fill="none"
-xmlns="http://www.w3.org/2000/svg">
-<g stroke="#2D8790" stroke-width="2"
-stroke-linecap="round">
-<path d="M5 15C11 15 11 10 17 10S23 15 29 15S35 10 41 10S45 15 47 15"/>
-<path d="M5 24C11 24 11 19 17 19S23 24 29 24S35 19 41 19S45 24 47 24"/>
-<path d="M5 33C11 33 11 28 17 28S23 33 29 33S35 28 41 28S45 33 47 33"/>
-</g>
-</svg>
-"""
-
-
-# PROFESSIONAL ICONS - NATIVE STREAMLIT
-
-def get_module_icon(number):
-    icons = {
-        "00": "dashboard",
-        "01": "agriculture",
-        "02": "waves"
-    }
-    return icons.get(number, "analytics")
-
-
-def module_heading(number, category_en, category_ar,
-                   name_en, name_ar, icon_svg):
-
-    icon_name = get_module_icon(number)
-
-    if is_arabic:
-        number_col, text_col, icon_col = st.columns([0.14, 0.70, 0.16])
-    else:
-        icon_col, text_col, number_col = st.columns([0.16, 0.70, 0.14])
-
-    with icon_col:
-        st.markdown(f"## :material/{icon_name}:")
-
-    with text_col:
-        st.caption(T(category_en, category_ar))
-        st.subheader(T(name_en, name_ar), anchor=False)
-
-    with number_col:
-        st.caption(number)
-
-    st.divider()
-
-
-def overview_module_card(icon_svg, number, category_en,
-                         category_ar, name_en, name_ar):
-
-    icon_name = get_module_icon(number)
-
-    if is_arabic:
-        number_col, text_col, icon_col = st.columns([0.14, 0.70, 0.16])
-    else:
-        icon_col, text_col, number_col = st.columns([0.16, 0.70, 0.14])
-
-    with icon_col:
-        st.markdown(f"## :material/{icon_name}:")
-
-    with text_col:
-        st.caption(T(category_en, category_ar))
-        st.markdown(f"**{T(name_en, name_ar)}**")
-
-    with number_col:
-        st.caption(number)
-
-
-# ---------------- NAVIGATION ----------------
-
-
-pages = {
-    "overview": T("Overview", "نظرة عامة"),
-    "farmguard": T("FarmGuard", "حارس المزرعة"),
-    "coastguard": T("CoastGuard", "حارس الساحل"),
-    "testing": T("Testing & Evidence", "الاختبارات والأدلة"),
-    "research": T("About & Research", "حول المشروع والبحث"),
-    "sustainability": T("Sustainability & Cost", "الاستدامة والتكلفة")
-}
-
-if "active_page" not in st.session_state:
-    st.session_state.active_page = "overview"
-
-st.sidebar.markdown(
-    "### " + T("WORKSPACE", "مساحة العمل")
-)
-
-for page_key, page_label in pages.items():
-
-    is_active = st.session_state.active_page == page_key
-
-    if st.sidebar.button(
-        page_label,
-        key=f"nav_{page_key}",
-        width="stretch",
-        type="primary" if is_active else "secondary"
-    ):
-        st.session_state.active_page = page_key
-        st.rerun()
-
-page = st.session_state.active_page
-
-st.sidebar.markdown("---")
-st.sidebar.caption("NXTGEN | Nasma Al-Khayr")
-st.sidebar.caption(
-    T("Tatweer Hackathon Edition 2", "تحدي تطوير للابتكار - النسخة الثانية")
-)
-
-
-# ---------------- MAIN HEADER ----------------
-
-st.markdown("""
-<div class="hero">
-    <h1>نسمة الخير | NASMA AL-KHAYR</h1>
-    <p>Environmental Monitoring Platform</p>
-</div>
-""", unsafe_allow_html=True)
-
-st.caption(
-    T(
-        "Focused on agricultural and coastal monitoring in Al Dhafra, UAE.",
-        "منصة تركز على الرصد الزراعي والساحلي في منطقة الظفرة، الإمارات العربية المتحدة."
-    )
-)
-
+    with b_col2:
+        if st.button("العربية / EN", key="toggle_lang_btn", use_container_width=True):
+            st.session_state.lang = "ar" if st.session_state.lang == "en" else "en"
+            st.rerun()
+    with b_col3:
+        st.markdown(
+            f'<div class="nk-pill primary" style="width:100%;justify-content:center;white-space:nowrap;"><span class="nk-dot"></span>{T("Simulator online", "المحاكي متصل")}</div>',
+            unsafe_allow_html=True,
+        )
+
+st.divider()
 
 # ==================================================
 # 1. OVERVIEW
 # ==================================================
 
-if page == "overview":
+if active_page == "overview":
+    hero_l, hero_r = st.columns([0.60, 0.40], vertical_alignment="center")
+    with hero_l:
+        st.markdown(
+            f"""
+            <div class="nk-hero-eyebrow">{T("TRACK 01 · ENVIRONMENT · AL DHAFRA, UAE", "المسار 01 · البيئة · الظفرة، الإمارات")}</div>
+            <h1 class="nk-hero-title">{T("Good morning,", "صباح الخير،")} <span>{T("Guardians.", "حماة البيئة.")}</span></h1>
+            <p class="nk-hero-sub">{T(
+                "One connected view of the coast and the farms. Monitor unusual fluorescence, boat-noise activity and soil salinity — then respond with context.",
+                "رؤية متكاملة للساحل والمزارع. راقب التألق غير المعتاد وضجيج القوارب وملوحة التربة ثم استجب بسياق واضح."
+            )}</p>
+            """,
+            unsafe_allow_html=True,
+        )
+    with hero_r:
+        st.write("")
+        r_b1, r_b2 = st.columns(2)
+        with r_b1:
+            if st.button(T("↺ Reset simulator", "↺ إعادة ضبط"), key="ov_reset", use_container_width=True):
+                reset_sim()
+                st.rerun()
+        with r_b2:
+            if st.button(T("＋ Run a scenario", "＋ تشغيل سيناريو"), key="ov_scen", type="primary", use_container_width=True):
+                run_scenario("oil")
+                st.rerun()
 
-    module_heading(
-        "00",
-        "ENVIRONMENTAL INTELLIGENCE",
-        "الرصد البيئي",
-        "Overview",
-        "نظرة عامة",
-        OVERVIEW_ICON
-    )
+    st.write("")
 
-    st.write(T(
-        "An integrated environmental monitoring prototype for Al Dhafra Region.",
-        "نموذج أولي متكامل للرصد البيئي في منطقة الظفرة."
-    ))
+    # 4 KPI metric cards
+    uv = st.session_state.sim_uv
+    ec = st.session_state.sim_ec
+    moist = st.session_state.sim_moist
+    boat = st.session_state.sim_boat
+    oil = st.session_state.sim_oil
 
-    st.warning(T(
-        "PROTOTYPE MODE: Live environmental sensor data is not connected yet.",
-        "وضع النموذج الأولي: لم يتم ربط مستشعرات البيانات البيئية المباشرة حتى الآن."
-    ))
+    m1, m2, m3, m4 = st.columns(4)
+    with m1:
+        st.metric(
+            label=T("Coastal fluorescence", "التألق الساحلي"),
+            value=f"{uv:.1f} a.u.",
+            delta=T("Anomalous fluorescence", "تألق غير معتاد") if oil else T("Within baseline", "ضمن المستوى الأساسي"),
+            delta_color="inverse" if oil else "normal",
+        )
+    with m2:
+        st.metric(
+            label=T("Soil salinity (ECe est.)", "ملوحة التربة (تقدير ECe)"),
+            value=f"{ec:.1f} dS/m",
+            delta=T("Above ~4 dS/m trigger", "أعلى من عتبة ~4 ديسي سيمنز/م") if ec >= 4.0 else T("Below ~4 dS/m trigger", "أقل من عتبة ~4 ديسي سيمنز/م"),
+            delta_color="inverse" if ec >= 4.0 else "normal",
+        )
+    with m3:
+        st.metric(
+            label=T("Soil moisture", "رطوبة التربة"),
+            value=f"{moist} %",
+            delta=T("Illustrative reading", "قراءة توضيحية"),
+            delta_color="off",
+        )
+    with m4:
+        st.metric(
+            label=T("Acoustic activity", "النشاط الصوتي"),
+            value=T("Activity", "نشاط مسجل") if boat else T("Quiet", "هادئ"),
+            delta=T("Engine-like noise event", "حدث ضجيج يشبه المحركات") if boat else T("No engine-like event", "لا يوجد ضجيج محركات"),
+            delta_color="inverse" if boat else "normal",
+        )
 
-    st.markdown("### " + T("Project Development Status", "حالة تطوير المشروع"))
+    st.write("")
 
-    c1, c2, c3, c4 = st.columns(4)
+    # Map + Gauges row
+    left_col, right_col = st.columns([1.25, 0.75])
 
-    c1.metric(T("Project Stage", "مرحلة المشروع"), T("Software MVP", "نموذج برمجي أولي"))
-    c2.metric(T("Interactive Simulations", "المحاكاة التفاعلية"), T("Ready", "جاهزة"))
-    c3.metric(T("Conditional Alerts", "التنبيهات المشروطة"), T("Tested", "تم اختبارها"))
-    c4.metric(T("Live Sensors", "المستشعرات المباشرة"), T("Offline", "غير متصلة"))
-
-    st.divider()
-
-    st.markdown("### " + T("Our Monitoring Modules", "وحدات الرصد"))
-
-    left, right = st.columns(2)
-
-    with left:
+    with left_col:
         with st.container(border=True):
-            overview_module_card(FARM_ICON, "01", "AGRICULTURAL MONITORING", "الرصد الزراعي", "FarmGuard", "حارس المزرعة")
-            st.write(T(
-                "Agricultural monitoring using soil electrical conductivity (EC) and moisture measurements.",
-                "الرصد الزراعي باستخدام قياسات التوصيل الكهربائي للتربة (EC) ورطوبتها."
-            ))
-            st.success(T("Interactive simulation and alert logic available", "المحاكاة التفاعلية ومنطق التنبيهات متاحان"))
-            st.info(T("Sensor connection and calibration pending", "ربط المستشعرات ومعايرتها قيد الانتظار"))
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div>
+                        <div class="nk-card-title">{T("Coastal & farm observation map", "خريطة الرصد الساحلي والزراعي")}</div>
+                        <div class="nk-card-sub">{T("Al Mirfa · Marawah · Al Dhafra region · schematic view", "المرفأ · مروح · منطقة الظفرة · عرض تخطيطي")}</div>
+                    </div>
+                    <span class="nk-tag"><span class="nk-dot"></span>{T("Simulator", "محاكاة")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            render_almirfa_map(height=285)
 
-    with right:
+    with right_col:
         with st.container(border=True):
-            overview_module_card(COAST_ICON, "02", "COASTAL MONITORING", "الرصد الساحلي", "CoastGuard", "حارس الساحل")
-            st.write(T(
-                "Coastal monitoring research exploring fluorescence anomalies and unusual boat-related acoustic activity.",
-                "بحث في الرصد الساحلي لاستكشاف أنماط التألق غير المعتادة والنشاط الصوتي غير المألوف المرتبط بالقوارب."
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div>
+                        <div class="nk-card-title">{T("Live sensor overview", "نظرة عامة على المستشعرات")}</div>
+                        <div class="nk-card-sub">{T("Illustrative simulator values", "قيم محاكاة توضيحية")}</div>
+                    </div>
+                    <span class="nk-tag">{T("3 monitoring streams", "3 مسارات رصد")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            uv_pct = (uv / 40.0) * 100.0
+            ec_pct = (ec / 8.0) * 100.0
+            moist_pct = (moist / 70.0) * 100.0
+
+            gauges_html = (
+                '<div class="nk-gauge-grid">'
+                + gauge_ring_html(
+                    uv_pct,
+                    "#c85f5f" if oil else "#398b70",
+                    f"{round(uv_pct)}%",
+                    T("Fluorescence", "التألق"),
+                    T("UV-on / UV-off", "تشغيل/إيقاف UV"),
+                )
+                + gauge_ring_html(
+                    ec_pct,
+                    "#b58b4b" if ec >= 4.0 else "#398b70",
+                    f"{round(ec_pct)}%",
+                    T("Soil salinity", "ملوحة التربة"),
+                    T("ECe estimate", "تقدير ECe"),
+                )
+                + gauge_ring_html(
+                    moist_pct,
+                    "#78b8d2",
+                    f"{moist}%",
+                    T("Moisture", "الرطوبة"),
+                    T("Soil probe", "مجس التربة"),
+                )
+                + "</div>"
+            )
+            st.markdown(gauges_html, unsafe_allow_html=True)
+
+            st.divider()
+            st.markdown(
+                f"""
+                <div class="nk-card-head" style="margin-bottom:6px;">
+                    <div class="nk-card-title">{T("System status", "حالة النظام")}</div>
+                    <span class="nk-tag amber">{T("Prototype", "نموذج أولي")}</span>
+                </div>
+                <div class="nk-status-line"><span class="nk-dot amber"></span><span>{T("Sensor feed: simulated", "تغذية المستشعرات: محاكاة")}</span></div>
+                <div class="nk-status-line"><span class="nk-dot"></span><span>{T("Dashboard: operational", "لوحة التحكم: جاهزة")}</span></div>
+                <div class="nk-status-line"><span class="nk-dot amber"></span><span>{T("ESP32: not connected", "وحدة ESP32: غير متصلة")}</span></div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.write("")
+
+    # Chart + Alert centre row
+    ch_col, al_col = st.columns([1.25, 0.75])
+
+    with ch_col:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div>
+                        <div class="nk-card-title">{T("Recent readings", "القراءات الحديثة")}</div>
+                        <div class="nk-card-sub">{T("Example trend · not field data", "اتجاه مثالي · ليست بيانات ميدانية")}</div>
+                    </div>
+                    <span class="nk-tag">{T("Last 6 samples", "آخر 6 عينات")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            fig_trend = go.Figure()
+            fig_trend.add_trace(go.Scatter(
+                x=farm_trend_df["Time"],
+                y=farm_trend_df["Soil EC (dS/m)"],
+                mode="lines+markers",
+                name=T("Soil EC (dS/m)", "ملوحة التربة (ديسي سيمنز/م)"),
+                line=dict(color="#398b70", width=2.5),
+                fill="tozeroy",
+                fillcolor="rgba(57, 139, 112, 0.14)",
             ))
-            st.success(T("Interactive simulation and alert logic available", "المحاكاة التفاعلية ومنطق التنبيهات متاحان"))
-            st.info(T("Experimental validation pending", "التحقق التجريبي قيد الانتظار"))
+            fig_trend.add_trace(go.Scatter(
+                x=farm_trend_df["Time"],
+                y=farm_trend_df["Fluorescence (a.u.)"],
+                mode="lines+markers",
+                name=T("Fluorescence (a.u.)", "التألق (وحدة اعتبارية)"),
+                line=dict(color="#78b8d2", width=2.2),
+            ))
+            fig_trend.update_layout(
+                template="nasma_coastal",
+                height=210,
+                legend=dict(orientation="h", y=1.15, x=0),
+            )
+            st.plotly_chart(fig_trend, use_container_width=True)
 
-    st.divider()
+    with al_col:
+        with st.container(border=True):
+            alerts_list = build_alerts_list()
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div>
+                        <div class="nk-card-title">{T("Alert centre", "مركز التنبيهات")}</div>
+                        <div class="nk-card-sub">{T("Events from the simulator & database", "أحداث من المحاكي وقاعدة البيانات")}</div>
+                    </div>
+                    <span class="nk-tag">{len(alerts_list)} {T("active", "نشط")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if alerts_list:
+                rows_html = ""
+                for al in alerts_list[:4]:
+                    sym_cls = "nk-alert-sym green" if al["green"] else "nk-alert-sym"
+                    rows_html += (
+                        f'<div class="nk-alert-row">'
+                        f'<div class="{sym_cls}">{html.escape(al["sym"])}</div>'
+                        f'<div><strong>{html.escape(al["title"])}</strong><small>{html.escape(al["msg"])}</small></div>'
+                        f'<span class="nk-alert-time">{html.escape(al["time"])}</span>'
+                        f'</div>'
+                    )
+                st.markdown(rows_html, unsafe_allow_html=True)
+            else:
+                st.markdown(
+                    f"""
+                    <div class="nk-alert-row">
+                        <div class="nk-alert-sym green">✓</div>
+                        <div>
+                            <strong>{T("No active alerts", "لا توجد تنبيهات نشطة")}</strong>
+                            <small>{T("Monitoring streams are within their illustrative baseline.", "مسارات الرصد ضمن خط الأساس التوضيحي.")}</small>
+                        </div>
+                        <span class="nk-alert-time">{T("Now", "الآن")}</span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
-    st.markdown("### 📍 " + T("Project Focus – Al Mirfa", "موقع المشروع – المرفأ"))
+    st.write("")
 
-    st.write(T(
-        "Al Mirfa is the initial geographic focus of our proposed monitoring work.",
-        "تُعد مدينة المرفأ الموقع الجغرافي الأولي لأعمال الرصد المقترحة."
-    ))
-
-    render_almirfa_map(height=380)
-    st.caption(T(
-        "Reference location only. This pin does not represent an installed sensor.",
-        "الموقع مرجعي فقط، ولا تمثل هذه العلامة موقع مستشعر تم تركيبه."
-    ))
-
-    st.divider()
-
-    st.markdown("### " + T("Development Milestones", "مراحل تطوير المشروع"))
-
-    milestones = pd.DataFrame({
-        T("Milestone", "المرحلة"): [
-            T("Initial dashboard interface", "واجهة لوحة التحكم الأولية"),
-            T("Al Mirfa reference map", "خريطة المرفأ المرجعية"),
-            T("FarmGuard interface", "واجهة حارس المزرعة"),
-            T("CoastGuard interface", "واجهة حارس الساحل"),
-            T("Interactive simulations and conditional alerts", "المحاكاة التفاعلية والتنبيهات المشروطة"),
-            T("ESP32 sensor integration", "ربط مستشعرات ESP32"),
-            T("Physical prototype validation", "التحقق من النموذج الأولي المادي"),
-            T("External user testing", "اختبار المستخدمين الخارجيين")
-        ],
-        T("Status", "الحالة"): [
-            T("Completed", "مكتمل"),
-            T("Completed", "مكتمل"),
-            T("Completed", "مكتمل"),
-            T("Completed", "مكتمل"),
-            T("Completed", "مكتمل"),
-            T("Awaiting sensor integration", "بانتظار ربط المستشعرات"),
-            T("Field validation planned", "التحقق الميداني مخطط له"),
-            T("Completed", "مكتمل")
-        ]
-    })
-
-    st.dataframe(milestones, width="stretch", hide_index=True)
-
-    st.markdown("### " + T("Project Information", "معلومات المشروع"))
-    st.write("**" + T("Team", "الفريق") + ":** NXTGEN")
-    st.write("**" + T("Project", "المشروع") + ":** Nasma Al-Khayr (نسمة الخير)")
-    st.write("**" + T("Track", "المسار") + ":** " + T("Environment", "البيئة"))
-
-    st.markdown(
-        "[ " + T("View our GitHub repository", "عرض مستودع المشروع على GitHub") +
-        " ](https://github.com/fathimaanzala15-eng/nasma-al-khayr)"
-    )
-
+    # Interactive field scenarios bar
+    with st.container(border=True):
+        st.markdown(
+            f"""
+            <div class="nk-card-head">
+                <div>
+                    <div class="nk-card-title">{T("Interactive field scenarios", "سيناريوهات ميدانية تفاعلية")}</div>
+                    <div class="nk-card-sub">{T("Trigger a simulated event to see how the dashboard responds.", "قم بتشغيل حدث محاكى لمعرفة استجابة لوحة التحكم.")}</div>
+                </div>
+                <span class="nk-tag amber">{T("Demo mode · simulated data", "وضع العرض · بيانات محاكاة")}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        with sc1:
+            if st.button(T("◉ Oil anomaly", "◉ شذوذ زيتي"), key="sc_oil", type="primary", use_container_width=True):
+                run_scenario("oil")
+                st.rerun()
+        with sc2:
+            if st.button(T("♧ Salt intrusion", "♧ توغل الملوحة"), key="sc_salt", use_container_width=True):
+                run_scenario("salt")
+                st.rerun()
+        with sc3:
+            if st.button(T("⌁ Boat-noise event", "⌁ ضجيج القوارب"), key="sc_boat", use_container_width=True):
+                run_scenario("boat")
+                st.rerun()
+        with sc4:
+            if st.button(T("↺ Reset all", "↺ إعادة الكل"), key="sc_reset", use_container_width=True):
+                reset_sim()
+                st.rerun()
 
 # ==================================================
 # 2. FARMGUARD
 # ==================================================
 
-elif page == "farmguard":
-
-    module_heading("01", "AGRICULTURAL MONITORING", "الرصد الزراعي", "FarmGuard", "حارس المزرعة", FARM_ICON)
-
-    st.write(T(
-        "Monitoring soil electrical conductivity (EC) and moisture.",
-        "رصد التوصيل الكهربائي للتربة (EC) ومستوى رطوبتها."
-    ))
-
-    st.warning(T(
-        "DEMO MODE: All displayed readings are simulated examples, not actual farm measurements.",
-        "وضع العرض التجريبي: جميع القراءات المعروضة أمثلة محاكاة وليست قياسات فعلية من مزرعة."
-    ))
-
-    st.markdown("### " + T("Sensor Status", "حالة المستشعرات"))
-
-    a, b, c = st.columns(3)
-
-    a.metric(T("Data Source", "مصدر البيانات"), T("Simulated", "محاكاة"))
-    b.metric(T("Sensor Connection", "اتصال المستشعر"), T("Offline", "غير متصل"))
-    c.metric(T("Calibration", "المعايرة"), T("Pending", "قيد الانتظار"))
-
-    st.divider()
-
-    st.markdown("### " + T("Interactive FarmGuard Simulation", "محاكاة حارس المزرعة التفاعلية"))
-    st.caption(T("Adjust simulated inputs. These are not actual field measurements.", "عدّل المدخلات التجريبية. هذه ليست قياسات ميدانية فعلية."))
-
-    f1, f2 = st.columns(2)
-    with f1:
-        farm_ec_demo = st.number_input(
-            T("Demo soil EC (dS/m)", "التوصيل الكهربائي التجريبي للتربة (dS/m)"), 0.0, 20.0,
-            float(st.session_state.get("saved_farm_ec", farm_data.iloc[-1]["Soil EC"])), 0.1,
-            key="farm_ec_demo",
-            on_change=save_simulation_value,
-            args=("farm_ec_demo", "saved_farm_ec")
-        )
-    with f2:
-        farm_moisture_demo = st.number_input(
-            T("Demo soil moisture (%)", "رطوبة التربة التجريبية (%)"), 0, 100,
-            int(st.session_state.get("saved_farm_moisture", farm_data.iloc[-1]["Soil Moisture"])), 1,
-            key="farm_moisture_demo",
-            on_change=save_simulation_value,
-            args=("farm_moisture_demo", "saved_farm_moisture")
-        )
-
-    farm_risk = (
-        "High" if farm_ec_demo >= 8 else
-        "Elevated" if farm_ec_demo >= 4 else "Lower"
+elif active_page == "farmguard":
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("LAND · DATE FARM PROTECTION", "اليابسة · حماية مزارع النخيل")}</div>
+        <h1 class="nk-hero-title">Farm<span>Guard.</span></h1>
+        <p class="nk-hero-sub">{T(
+            "Track soil electrical conductivity and moisture. The valve logic is designed to respond only when conditions justify leaching, with safeguards against unnecessary freshwater use.",
+            "تتبع التوصيل الكهربائي للتربة ورطوبتها. تم تصميم منطق الصمام للاستجابة فقط عندما تبرر الظروف الغسيل الملحي مع ضوابط لتجنب هدر المياه العذبة."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
     )
+    st.write("")
 
-    farm_data_demo = farm_data.copy()
-    farm_data_demo.loc[farm_data_demo.index[-1], "Soil EC"] = farm_ec_demo
-    farm_data_demo.loc[farm_data_demo.index[-1], "Soil Moisture"] = farm_moisture_demo
+    ec = st.session_state.sim_ec
+    moist = st.session_state.sim_moist
+    valve = st.session_state.sim_valve or (ec >= 4.0)
 
-    r1, r2 = st.columns(2)
-    r1.metric(T("Illustrative EC risk", "مستوى مخاطر التوصيل الكهربائي التوضيحي"), farm_risk)
-    r2.metric(T("Demo soil moisture", "رطوبة التربة التجريبية"), str(farm_moisture_demo) + "%")
-
-    if farm_risk == "High":
-        st.error(T("High illustrative EC alert. Further soil testing is recommended.", "تنبيه: ارتفاع توضيحي في التوصيل الكهربائي. يُوصى بإجراء المزيد من فحوصات التربة."))
-    elif farm_risk == "Elevated":
-        st.warning(T("Elevated illustrative EC. Verify with a calibrated method.", "ارتفاع توضيحي في التوصيل الكهربائي. يُرجى التحقق باستخدام طريقة معايرة."))
-    else:
-        st.success(T("No elevated EC alert under the illustrative demo rules.", "لا يوجد تنبيه بارتفاع التوصيل الكهربائي وفقاً لقواعد المحاكاة التوضيحية."))
-
-    if farm_moisture_demo < 20:
-        st.warning(T("Low moisture example. Review irrigation conditions.", "مثال على انخفاض الرطوبة. يُرجى مراجعة ظروف الري."))
-    elif farm_moisture_demo > 80:
-        st.warning(T("High moisture example. Review possible over-irrigation.", "مثال على ارتفاع الرطوبة. يُرجى مراجعة احتمال الإفراط في الري."))
-
-    latest = farm_data_demo.iloc[-1]
-
-    st.markdown("### " + T("Illustrative Sample Readings", "قراءات توضيحية تجريبية"))
-    st.caption(T(
-        "These example values are for interface demonstration only. They are not measured field data and do not represent actual Al Mirfa soil conditions.",
-        "هذه القيم التوضيحية مخصصة لعرض واجهة النظام فقط. وهي ليست بيانات ميدانية مقاسة ولا تمثل ظروف التربة الفعلية في المرفأ."
-    ))
-
-    x, y = st.columns(2)
-
-    x.metric(
-        T("Soil Electrical Conductivity (EC)", "التوصيل الكهربائي للتربة (EC)"),
-        f"{latest['Soil EC']:.2f} dS/m"
-    )
-
-    y.metric(
-        T("Soil Moisture", "رطوبة التربة"),
-        f"{latest['Soil Moisture']}%"
-    )
-
-    st.divider()
-
-    st.markdown("### " + T("Example Data Visualisation", "تصور توضيحي للبيانات"))
-
-    chart_data = farm_data_demo.rename(columns={
-        "Time": T("Time", "الوقت"),
-        "Soil EC": T("Soil EC", "التوصيل الكهربائي للتربة"),
-        "Soil Moisture": T("Soil Moisture", "رطوبة التربة")
-    })
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        fig_ec = px.line(
-            chart_data,
-            x=T("Time", "الوقت"),
-            y=T("Soil EC", "التوصيل الكهربائي للتربة"),
-            markers=True,
-            title=T("Soil EC Trend", "اتجاه التوصيل الكهربائي للتربة")
+    fm1, fm2, fm3 = st.columns(3)
+    with fm1:
+        st.metric(T("Soil salinity estimate", "تقدير ملوحة التربة"), f"{ec:.1f} dS/m")
+    with fm2:
+        st.metric(T("Soil moisture", "رطوبة التربة"), f"{moist} %")
+    with fm3:
+        st.metric(
+            T("Flush valve", "صمام الغسيل"),
+            T("Open request", "طلب فتح") if valve else T("Closed", "مغلق"),
         )
-        fig_ec.update_layout(height=320)
-        st.plotly_chart(fig_ec, width="stretch")
 
-    with col2:
-        fig_moisture = px.line(
-            chart_data,
-            x=T("Time", "الوقت"),
-            y=T("Soil Moisture", "رطوبة التربة"),
-            markers=True,
-            title=T("Soil Moisture Trend", "اتجاه رطوبة التربة")
-        )
-        fig_moisture.update_layout(height=320)
-        st.plotly_chart(fig_moisture, width="stretch")
+    st.write("")
+    f_left, f_right = st.columns([1.05, 1.05])
 
-    st.markdown("### " + T("Sample Dataset", "مجموعة بيانات تجريبية"))
+    with f_left:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("FarmGuard simulator", "محاكي حماية المزارع")}</div>
+                    <span class="nk-tag amber">{T("Not connected to a real valve", "غير متصل بصمام حقيقي")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            st.slider(
+                T("Simulated soil salinity (dS/m)", "ملوحة التربة المحاكاة (ديسي سيمنز/م)"),
+                min_value=0.0,
+                max_value=8.0,
+                step=0.1,
+                value=float(ec),
+                key="salt_slider",
+                on_change=sync_from_farm_sliders,
+            )
+            st.slider(
+                T("Simulated soil moisture (%)", "رطوبة التربة المحاكاة (%)"),
+                min_value=0,
+                max_value=70,
+                step=1,
+                value=int(moist),
+                key="moist_slider",
+                on_change=sync_from_farm_sliders,
+            )
+            st.write("")
+            fb1, fb2 = st.columns(2)
+            with fb1:
+                if st.button(T("Simulate salt intrusion", "محاكاة توغل الملوحة"), key="fg_salt_btn", type="primary", use_container_width=True):
+                    run_scenario("salt")
+                    st.rerun()
+            with fb2:
+                if st.button(T("Reset readings", "إعادة ضبط القراءات"), key="fg_reset_btn", use_container_width=True):
+                    reset_sim()
+                    st.rerun()
 
-    st.dataframe(chart_data, width="stretch", hide_index=True)
-
-    st.divider()
-
-    st.markdown("### " + T("Sensor Testing & Calibration", "اختبار المستشعرات ومعايرتها"))
-
-    testing = pd.DataFrame({
-        T("Testing Activity", "نشاط الاختبار"): [
-            T("EC probe verification", "التحقق من مسبار EC"),
-            T("EC calibration with reference standards", "معايرة EC باستخدام محاليل مرجعية"),
-            T("Soil moisture sensor verification", "التحقق من مستشعر رطوبة التربة"),
-            T("ESP32 data transmission", "نقل البيانات عبر ESP32"),
-            T("Actual readings recorded", "تسجيل قراءات فعلية")
-        ],
-        T("Status", "الحالة"): [
-            T("Awaiting hardware", "بانتظار الأجهزة"),
-            T("Calibration required", "المعايرة مطلوبة"),
-            T("Awaiting hardware", "بانتظار الأجهزة"),
-            T("Integration planned", "الربط مخطط له"),
-            T("Field readings not yet collected", "لم تُجمع قراءات ميدانية بعد")
-        ]
-    })
-
-    st.dataframe(testing, width="stretch", hide_index=True)
-
-    st.info(T(
-        "Soil moisture alone does not measure salinity. Salinity-risk interpretation requires suitable EC calibration and validation.",
-        "رطوبة التربة وحدها لا تقيس الملوحة. يتطلب تفسير مخاطر الملوحة معايرة مناسبة لمستشعر EC والتحقق من النتائج."
-    ))
-
+    with f_right:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Valve decision logic", "منطق قرار الصمام")}</div>
+                    <span class="nk-tag">{T("Hysteresis + safeguards", "تخلف زمني + ضوابط أمان")}</span>
+                </div>
+                <div class="nk-alert-row">
+                    <div class="nk-alert-sym green">1</div>
+                    <div>
+                        <strong>{T("Salinity trigger", "عتبة الملوحة")}</strong>
+                        <small>{T("Open request above approximately 4 dS/m ECe trigger.", "طلب فتح عند تجاوز عتبة ~4 ديسي سيمنز/م تقريباً.")}</small>
+                    </div>
+                </div>
+                <div class="nk-alert-row">
+                    <div class="nk-alert-sym green">2</div>
+                    <div>
+                        <strong>{T("Hysteresis gap", "فجوة التخلف الزمني")}</strong>
+                        <small>{T("Close only when readings fall sufficiently below the trigger to prevent rapid cycling.", "الإغلاق فقط عند انخفاض القراءات بشكل كافٍ دون العتبة لمنع التبديل المتكرر.")}</small>
+                    </div>
+                </div>
+                <div class="nk-alert-row">
+                    <div class="nk-alert-sym">3</div>
+                    <div>
+                        <strong>{T("Safety conditions", "شروط السلامة")}</strong>
+                        <small>{T("Daily maximum valve-open time, soil-moisture condition and manual override are required.", "يلزم تحديد الحد الأقصى اليومي لفتح الصمام وحالة الرطوبة والتجاوز اليدوي.")}</small>
+                    </div>
+                </div>
+                <div class="nk-notice">{T(
+                    "Leaching is not automatically water-saving. It should occur only when needed, and may be infeasible if irrigation water is too saline.",
+                    "الغسيل الملحي ليس موفراً للمياه تلقائياً؛ يجب تنفيذه عند الحاجة فقط وقد لا يكون مجدياً إذا كانت مياه الري شديدة الملوحة."
+                )}</div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 # ==================================================
 # 3. COASTGUARD
 # ==================================================
 
-elif page == "coastguard":
+elif active_page == "coastguard":
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("SEA · COASTAL OBSERVATION", "البحر · الرصد الساحلي")}</div>
+        <h1 class="nk-hero-title">Coast<span>Guard.</span></h1>
+        <p class="nk-hero-sub">{T(
+            "Observe unusual fluorescence and engine-like underwater noise near sensitive coastal habitats. Alerts flag anomalies for ranger confirmation.",
+            "رصد التألق غير المعتاد والضجيج تحت الماء قرب الموائل الساحلية الحساسة. تبرز التنبيهات الحالات الشاذة لتأكيد المراقب."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write("")
 
-    module_heading("02", "COASTAL MONITORING", "الرصد الساحلي", "CoastGuard", "حارس الساحل", COAST_ICON)
+    c_left, c_right = st.columns([1.2, 0.8])
+    with c_left:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Coastal monitoring area", "منطقة الرصد الساحلي")}</div>
+                    <span class="nk-tag">Al Mirfa / Marawah</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            render_almirfa_map(height=340)
 
-    st.write(T(
-        "Exploring coastal monitoring approaches for the Al Mirfa area.",
-        "استكشاف أساليب الرصد الساحلي في منطقة المرفأ."
-    ))
+    with c_right:
+        oil = st.session_state.sim_oil
+        boat = st.session_state.sim_boat
+        uv = st.session_state.sim_uv
 
-    st.warning(T(
-        "PROTOTYPE MODE: No live coastal sensor data is connected. Detection capabilities are not yet validated.",
-        "وضع النموذج الأولي: لا توجد بيانات مباشرة من مستشعرات ساحلية. لم يتم التحقق من قدرات الكشف بعد."
-    ))
+        with st.container(border=True):
+            tag_cls = "nk-tag red" if oil else "nk-tag"
+            tag_lbl = T("Anomaly flagged", "شذوذ مرصود") if oil else T("Baseline", "خط الأساس")
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Fluorescence anomaly", "شذوذ التألق")}</div>
+                    <span class="{tag_cls}">{html.escape(tag_lbl)}</span>
+                </div>
+                <div style="font-family:'Manrope',sans-serif;font-size:26px;font-weight:800;margin-bottom:6px;">{uv:.1f} <span style="font-size:12px;color:var(--muted);">a.u.</span></div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0;">{T(
+                    "Maintain a rolling 6-hour baseline and compare UV-on / UV-off measurements behind an optical filter to reduce sunlight interference.",
+                    "الحفاظ على خط أساس متحرك لـ 6 ساعات ومقارنة قراءات UV خلف مرشح بصري لتقليل تداخل ضوء الشمس."
+                )}</p>
+                """,
+                unsafe_allow_html=True,
+            )
 
-    st.markdown("### " + T("Interactive CoastGuard Simulation", "محاكاة حارس الساحل التفاعلية"))
-    st.caption(T(
-        "Adjust simulated indicators. These are not actual coastal measurements.",
-        "عدّل المؤشرات الافتراضية. هذه ليست قياسات ساحلية فعلية."
-    ))
+        st.write("")
 
-    ca, cb = st.columns(2)
+        with st.container(border=True):
+            b_cls = "nk-tag amber" if boat else "nk-tag"
+            b_lbl = T("Activity", "نشاط") if boat else T("Quiet", "هادئ")
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Underwater acoustic activity", "النشاط الصوتي تحت الماء")}</div>
+                    <span class="{b_cls}">{html.escape(b_lbl)}</span>
+                </div>
+                <div style="font-family:'Manrope',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px;">{T("Engine-like event", "حدث يشبه المحرك") if boat else T("No event", "لا يوجد حدث")}</div>
+                <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0;">{T(
+                    "Piezo contact hydrophone + preamp concept targeting engine-like acoustic activity; wildlife classification requires labelled field recordings.",
+                    "مفهوم هيدروفون تلامسي بيزو مع مضخم يستهدف الضجيج الشبيه بالمحركات؛ ويتطلب تصنيف الحياة البحرية تسجيلات ميدانية مصنفة."
+                )}</p>
+                """,
+                unsafe_allow_html=True,
+            )
 
-    with ca:
-        fluorescence_demo = st.slider(
-            T("Fluorescence anomaly score", "مؤشر شذوذ التألق"),
-            0, 100, 20,
-            key="fluorescence_demo",
-            on_change=save_simulation_value,
-            args=("fluorescence_demo", "saved_fluorescence")
+# ==================================================
+# 4. TESTING & CALIBRATION
+# ==================================================
+
+elif active_page == "testing":
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("VALIDATION · EVIDENCE", "التحقق · الأدلة")}</div>
+        <h1 class="nk-hero-title">{T("Testing &", "الاختبار و")} <span>{T("Calibration.", "المعايرة.")}</span></h1>
+        <p class="nk-hero-sub">{T(
+            "Record bench checks, calibration observations and validation notes during prototyping.",
+            "توثيق الفحوصات المخبرية وملاحظات المعايرة والتحقق أثناء تطوير النموذج الأولي."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write("")
+
+    t_left, t_right = st.columns([1.15, 0.85])
+    with t_left:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Sensor verification checklist", "قائمة التحقق من المستشعرات")}</div>
+                    <span class="nk-tag amber">{T("Test plan", "خطة الاختبار")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            checklist_df = pd.DataFrame({
+                T("Component", "المكون"): [
+                    T("Fluorescence channel", "قناة التألق"),
+                    T("Optical filter", "المرشح البصري"),
+                    T("Soil EC probe", "مجس ملوحة التربة"),
+                    T("Hydrophone", "الهيدروفون"),
+                    T("Piezo cleaner", "منظف البيزو"),
+                    T("Solar + battery", "الطاقة الشمسية والبطارية"),
+                ],
+                T("Check / Calibration", "الفحص / المعايرة"): [
+                    T("Reference samples, UV-on/off baseline", "عينات مرجعية وخط أساس UV"),
+                    T("Verify optical passband response", "التحقق من استجابة النطاق البصري"),
+                    T("Standard solutions + temperature check", "محاليل قياسية + فحص الحرارة"),
+                    T("Ambient & engine-like noise samples", "عينات ضجيج محيطة وشبيهة بالمحرك"),
+                    T("Biofouling observation window", "فترة مراقبة التراكم الحيوي"),
+                    T("Operating state current measurement", "قياس التيار في أوضاع التشغيل"),
+                ],
+                T("Status", "الحالة"): [T("Planned", "مخطط")] * 6,
+            })
+            st.dataframe(checklist_df, use_container_width=True, hide_index=True)
+
+    with t_right:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="nk-card-head">
+                    <div class="nk-card-title">{T("Record a new test", "تسجيل اختبار جديد")}</div>
+                    <span class="nk-tag">{T("Session log", "سجل الجلسة")}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.form("add_test_form", clear_on_submit=True):
+                t_date = st.date_input(T("Test date", "تاريخ الاختبار"))
+                t_comp = st.selectbox(
+                    T("Component", "المكون"),
+                    [
+                        "Fluorescence sensor",
+                        "Soil EC probe",
+                        "Hydrophone",
+                        "Piezo cleaner",
+                        "Solar / battery",
+                    ],
+                )
+                t_loc = st.text_input(T("Location", "الموقع"), placeholder=T("e.g. Lab bench", "مثال: طاولة المختبر"))
+                t_res = st.selectbox(
+                    T("Result", "النتيجة"),
+                    ["Pending", "Passed", "Needs adjustment"],
+                )
+                t_notes = st.text_area(T("Notes", "ملاحظات"), height=75)
+                submitted = st.form_submit_button(T("＋ Save test record", "＋ حفظ سجل الاختبار"), type="primary", use_container_width=True)
+                if submitted:
+                    st.session_state.test_records.append({
+                        "Date": str(t_date),
+                        "Component": t_comp,
+                        "Location": t_loc or "Not specified",
+                        "Result": t_res,
+                        "Notes": t_notes or "—",
+                    })
+                    st.toast(T("Test record added.", "تمت إضافة سجل الاختبار."))
+
+    st.write("")
+    with st.container(border=True):
+        st.markdown(
+            f"""
+            <div class="nk-card-head">
+                <div class="nk-card-title">{T("Recorded test history", "سجل الاختبارات المسجلة")}</div>
+                <span class="nk-tag">{len(st.session_state.test_records)} {T("records", "سجلات")}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+        if st.session_state.test_records:
+            rec_df = pd.DataFrame(st.session_state.test_records)
+            st.dataframe(rec_df, use_container_width=True, hide_index=True)
+            st.download_button(
+                T("↓ Export CSV", "↓ تصدير CSV"),
+                data=rec_df.to_csv(index=False).encode("utf-8"),
+                file_name="nasma-test-records.csv",
+                mime="text/csv",
+            )
+        else:
+            st.caption(T("No test records added yet.", "لم تتم إضافة سجلات اختبار بعد."))
 
-    with cb:
-        acoustic_demo = st.slider(
-            T("Acoustic activity score", "مؤشر النشاط الصوتي"),
-            0, 100, 20,
-            key="acoustic_demo",
-            on_change=save_simulation_value,
-            args=("acoustic_demo", "saved_acoustic")
-        )
+# ==================================================
+# 5. ABOUT & RESEARCH
+# ==================================================
 
-    REVIEW_THRESHOLD = 60
+
+elif active_page == "research":
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("OUR PROJECT", "مشروعنا")}</div>
+        <h1 class="nk-hero-title">{T("About", "حول")} <span>Nasma Al-Khayr.</span></h1>
+        <p class="nk-hero-sub">{T(
+            "An environmental monitoring concept designed around the challenges facing coastal communities and agriculture in Al Dhafra, UAE.",
+            "مفهوم للرصد البيئي صُمم لمعالجة التحديات التي تواجه المجتمعات الساحلية والزراعة في منطقة الظفرة، الإمارات العربية المتحدة."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+
+    # ABOUT THE PROJECT
+    with st.container(border=True):
+        st.markdown(f"### {T('The idea behind Nasma Al-Khayr', 'فكرة نسمة الخير')}")
+        st.write(T(
+            "Nasma Al-Khayr (نسمة الخير) is a student-developed environmental monitoring prototype focused on two connected concerns: soil salinity affecting agricultural land and potential pollution pressures in coastal waters.",
+            "نسمة الخير هو نموذج أولي للرصد البيئي طوره الطلاب، ويركز على تحديين مترابطين: ملوحة التربة التي تؤثر على الأراضي الزراعية، ومخاطر التلوث المحتملة في المياه الساحلية."
+        ))
+        st.write(T(
+            "The concept brings together two monitoring modules in one dashboard, helping users explore environmental indicators and understand when further investigation may be needed.",
+            "يجمع المفهوم وحدتي رصد في لوحة تحكم واحدة، لمساعدة المستخدمين على استكشاف المؤشرات البيئية وفهم الحالات التي قد تتطلب مزيداً من الفحص."
+        ))
+
+    st.write("")
+
+    # PROBLEM CONTEXT
+    st.markdown(f"### {T('Why this matters', 'لماذا هذا مهم؟')}")
+
+    p1, p2 = st.columns(2)
+
+    with p1:
+        with st.container(border=True):
+            st.markdown(f"#### {T('Agricultural pressure', 'التحديات الزراعية')}")
+            st.write(T(
+                "Soil salinity and limited freshwater availability can make agricultural management more difficult. Date-palm farms need careful monitoring of soil and irrigation conditions.",
+                "يمكن أن تجعل ملوحة التربة ومحدودية المياه العذبة إدارة الزراعة أكثر صعوبة. وتحتاج مزارع النخيل إلى متابعة دقيقة لظروف التربة والري."
+            ))
+
+    with p2:
+        with st.container(border=True):
+            st.markdown(f"#### {T('Coastal pressure', 'التحديات الساحلية')}")
+            st.write(T(
+                "Coastal environments can be exposed to waste and pollution risks. Early indicators may help guide further inspection, although a sensor alert alone cannot confirm an oil spill or identify its source.",
+                "قد تتعرض البيئات الساحلية لمخاطر النفايات والتلوث. ويمكن للمؤشرات الأولية أن تساعد في توجيه عمليات الفحص، لكن التنبيه وحده لا يؤكد حدوث تسرب نفطي أو يحدد مصدره."
+            ))
+
+    st.write("")
+
+    # TWO PROJECT MODULES
+    st.markdown(f"### {T('Our two monitoring modules', 'وحدتا الرصد لدينا')}")
 
     c1, c2 = st.columns(2)
 
-    fluorescence_status = (
-        T("Review required", "يتطلب المراجعة")
-        if fluorescence_demo >= REVIEW_THRESHOLD
-        else T("Baseline", "ضمن خط الأساس")
-    )
+    with c1:
+        st.markdown(
+            f"""
+            <div class="nk-mod-card">
+                <span class="nk-tag">FARMGUARD</span>
+                <h4>{T("Supporting date-palm farms", "دعم مزارع النخيل")}</h4>
+                <p>{T(
+                    "Explores soil electrical conductivity (EC) and moisture indicators to highlight conditions that may require attention.",
+                    "يستكشف مؤشرات التوصيل الكهربائي للتربة (EC) والرطوبة لتحديد الظروف التي قد تتطلب الاهتمام."
+                )}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    acoustic_status = (
-        T("Review required", "يتطلب المراجعة")
-        if acoustic_demo >= REVIEW_THRESHOLD
-        else T("Baseline", "ضمن خط الأساس")
-    )
+    with c2:
+        st.markdown(
+            f"""
+            <div class="nk-mod-card">
+                <span class="nk-tag">COASTGUARD</span>
+                <h4>{T("Monitoring coastal indicators", "رصد المؤشرات الساحلية")}</h4>
+                <p>{T(
+                    "Explores optical fluorescence anomalies and acoustic activity as proposed indicators for further coastal investigation.",
+                    "يستكشف شذوذ التألق البصري والنشاط الصوتي كمؤشرات مقترحة لمزيد من الفحص الساحلي."
+                )}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    c1.metric(T("Fluorescence indicator", "مؤشر التألق"), fluorescence_status,
-              f"{fluorescence_demo}/100")
-    c2.metric(T("Acoustic indicator", "مؤشر النشاط الصوتي"), acoustic_status,
-              f"{acoustic_demo}/100")
+    st.write("")
 
-    if fluorescence_demo >= REVIEW_THRESHOLD:
-        st.warning(T(
-            "Fluorescence review alert: illustrative threshold crossed. Human verification is required.",
-            "تنبيه مراجعة التألق: تم تجاوز العتبة التوضيحية. يلزم التحقق البشري."
+    # HOW IT WORKS
+    with st.container(border=True):
+        st.markdown(f"### {T('How the concept works', 'كيف يعمل المفهوم')}")
+        st.write(T(
+            "1. Environmental indicators are entered or generated in the prototype simulations.",
+            "١. يتم إدخال المؤشرات البيئية أو توليدها في محاكاة النموذج الأولي."
+        ))
+        st.write(T(
+            "2. FarmGuard and CoastGuard display the selected indicators and their corresponding status.",
+            "٢. تعرض وحدتا FarmGuard وCoastGuard المؤشرات المحددة وحالتها."
+        ))
+        st.write(T(
+            "3. Potential alerts help users identify scenarios that may need further checking.",
+            "٣. تساعد التنبيهات المحتملة المستخدمين على تحديد الحالات التي قد تحتاج إلى فحص إضافي."
+        ))
+        st.write(T(
+            "4. Future field testing and calibrated sensors would be needed before operational deployment.",
+            "٤. ستكون هناك حاجة إلى اختبارات ميدانية مستقبلية ومستشعرات معايرة قبل التشغيل الفعلي."
         ))
 
-    if acoustic_demo >= REVIEW_THRESHOLD:
-        st.warning(T(
-            "Acoustic review alert: illustrative threshold crossed. Human verification is required.",
-            "تنبيه مراجعة النشاط الصوتي: تم تجاوز العتبة التوضيحية. يلزم التحقق البشري."
-        ))
+    st.write("")
 
-    if (fluorescence_demo < REVIEW_THRESHOLD and
-            acoustic_demo < REVIEW_THRESHOLD):
-        st.success(T(
-            "No demo indicator crossed the illustrative review threshold.",
-            "لم يتجاوز أي مؤشر تجريبي عتبة المراجعة التوضيحية."
-        ))
-
-    st.caption(T(
-        "The 60/100 threshold is an illustrative software rule, not a scientifically validated detection threshold.",
-        "عتبة 60/100 قاعدة برمجية توضيحية وليست عتبة كشف مثبتة علمياً."
-    ))
-
-    coast_chart = pd.DataFrame({
-        T("Indicator", "المؤشر"): [
-            T("Fluorescence", "التألق"),
-            T("Acoustic activity", "النشاط الصوتي")
-        ],
-        T("Demo score", "النتيجة التجريبية"): [
-            fluorescence_demo, acoustic_demo
-        ]
-    })
-
-    st.bar_chart(coast_chart.set_index(T("Indicator", "المؤشر")))
-
-    st.markdown("### " + T("Monitoring System Status", "حالة نظام الرصد"))
-
-    a, b, c = st.columns(3)
-
-    a.metric(T("Data Source", "مصدر البيانات"), T("No live data", "لا توجد بيانات مباشرة"))
-    b.metric(T("Fluorescence", "التألق"), T("Testing pending", "الاختبار قيد الانتظار"))
-    c.metric(T("Acoustic", "الصوتيات"), T("Testing pending", "الاختبار قيد الانتظار"))
-
-    st.divider()
-
-    st.markdown("### " + T("1. Fluorescence Anomaly Monitoring", "1. رصد أنماط التألق غير المعتادة"))
+    # HONEST PROTOTYPE STATUS
+    st.markdown(f"### {T('Prototype status & limitations', 'حالة النموذج الأولي والقيود')}")
 
     with st.container(border=True):
-
+        st.markdown(f"**{T('Implemented', 'تم تنفيذه')}**")
         st.write(T(
-            "Explores changes in fluorescence signals that may indicate unusual material in coastal water.",
-            "استكشاف التغيرات في إشارات التألق التي قد تشير إلى وجود مواد غير معتادة في المياه الساحلية."
+            "Bilingual dashboard, navigation, FarmGuard and CoastGuard simulation interfaces, and prototype alert workflows.",
+            "لوحة تحكم ثنائية اللغة، والتنقل بين الصفحات، وواجهات محاكاة FarmGuard وCoastGuard، وآليات التنبيهات الأولية."
         ))
 
-        st.info(T(
-            "Natural organic matter can also fluoresce. An unusual signal is not proof of an oil spill and requires investigation.",
-            "يمكن للمواد العضوية الطبيعية أن تُصدر إشارات تألق أيضاً. ولا تُعد الإشارة غير المعتادة دليلاً قاطعاً على وجود تسرب نفطي، بل تتطلب التحقق."
+        st.markdown(f"**{T('Simulated', 'محاكاة')}**")
+        st.write(T(
+            "The displayed soil EC, moisture, optical anomaly and acoustic activity values are simulation inputs or outputs, not verified field measurements.",
+            "قيم التوصيل الكهربائي للتربة والرطوبة والشذوذ البصري والنشاط الصوتي المعروضة هي مدخلات أو نتائج محاكاة وليست قياسات ميدانية مؤكدة."
         ))
 
-        fluorescence = pd.DataFrame({
-            T("Testing Activity", "نشاط الاختبار"): [
-                T("Establish background baseline", "تحديد خط الأساس الطبيعي"),
-                T("Compare UV-on and UV-off observations", "مقارنة الملاحظات عند تشغيل الأشعة فوق البنفسجية وإيقافها"),
-                T("Conduct controlled sample tests", "إجراء اختبارات على عينات مضبوطة"),
-                T("Check sustained signal changes", "فحص التغيرات المستمرة في الإشارة"),
-                T("Arrange human verification", "ترتيب التحقق البشري")
-            ],
-            T("Status", "الحالة"): [
-                T("Baseline study planned", "دراسة خط الأساس مخطط لها"),
-                T("Comparison planned", "المقارنة مخطط لها"),
-                T("Controlled testing planned", "الاختبار المضبوط مخطط له"),
-                T("Monitoring planned", "الرصد مخطط له"),
-                T("Human verification required", "التحقق البشري مطلوب")
-            ]
-        })
+        st.markdown(f"**{T('Still required', 'ما يزال مطلوباً')}**")
+        st.write(T(
+            "Sensor integration, calibration, real environmental data collection, false-alert evaluation and field validation.",
+            "دمج المستشعرات ومعايرتها وجمع بيانات بيئية حقيقية وتقييم التنبيهات الخاطئة والتحقق الميداني."
+        ))
 
-        st.dataframe(fluorescence, width="stretch", hide_index=True)
+    st.write("")
 
-    st.divider()
-
-    st.markdown("### " + T("2. Acoustic Activity Monitoring", "2. رصد النشاط الصوتي"))
+    # RESEARCH SECTION
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("RESEARCH FOUNDATION", "الأساس البحثي")}</div>
+        <h2>{T("Research & references", "البحث والمراجع")}</h2>
+        <p>{T(
+            "The project direction is informed by UAE environmental research and existing work on soil salinity and date-palm agriculture.",
+            "يستند توجه المشروع إلى الأبحاث البيئية في دولة الإمارات والدراسات المتعلقة بملوحة التربة وزراعة النخيل."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.container(border=True):
-
+        st.markdown(f"**1. {T('Environment Agency – Abu Dhabi', 'هيئة البيئة – أبوظبي')}**")
         st.write(T(
-            "Explores unusual boat-related acoustic activity using a suitable sensing setup.",
-            "استكشاف النشاط الصوتي غير المعتاد المرتبط بالقوارب باستخدام نظام استشعار مناسب."
+            "Abu Dhabi State of the Environment Report 2024 – includes regional soil salinity information and identifies Al Dhafra as an area facing significant salinity challenges.",
+            "تقرير حالة البيئة في أبوظبي 2024 – يتضمن معلومات عن ملوحة التربة في المناطق المختلفة ويشير إلى التحديات الملحوظة في منطقة الظفرة."
         ))
+        st.markdown(
+            "[Read the report](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf)"
+        )
 
-        st.info(T(
-            "An unusual acoustic signal does not automatically identify a boat or marine animal. Classification requires suitable recordings and testing.",
-            "لا تعني الإشارة الصوتية غير المعتادة تلقائياً تحديد قارب أو حيوان بحري. ويتطلب التصنيف تسجيلات واختبارات مناسبة."
+        st.divider()
+
+        st.markdown(f"**2. {T('Environment Agency – Abu Dhabi', 'هيئة البيئة – أبوظبي')}**")
+        st.write(T(
+            "Soil Salinity Management Plan – provides agricultural recommendations for areas including Al Marfa and other locations in Al Dhafra.",
+            "خطة إدارة ملوحة التربة – تقدم توصيات زراعية لمناطق تشمل المرفأ ومواقع أخرى في الظفرة."
         ))
+        st.markdown(
+            "[Read the management plan](https://ead.gov.ae/-/media/Project/EAD/EAD/Documents/Resources/Soil-Salinity-Management-Plan.pdf)"
+        )
 
-        acoustic = pd.DataFrame({
-            T("Testing Activity", "نشاط الاختبار"): [
-                T("Verify sensor setup", "التحقق من إعداد المستشعر"),
-                T("Record background environmental sounds", "تسجيل الأصوات البيئية الخلفية"),
-                T("Collect controlled boat-noise examples", "جمع عينات مضبوطة من أصوات القوارب"),
-                T("Compare acoustic patterns", "مقارنة الأنماط الصوتية"),
-                T("Evaluate detection reliability", "تقييم موثوقية الكشف")
-            ],
-            T("Status", "الحالة"): [
-                T("Sensor setup required", "إعداد المستشعر مطلوب"),
-                T("Baseline recording planned", "تسجيل خط الأساس مخطط له"),
-                T("Sample collection planned", "جمع العينات مخطط له"),
-                T("Pattern comparison planned", "مقارنة الأنماط مخطط لها"),
-                T("Reliability evaluation required", "تقييم الموثوقية مطلوب")
-            ]
-        })
+        st.divider()
 
-        st.dataframe(acoustic, width="stretch", hide_index=True)
-
-    st.divider()
-
-    st.markdown("### " + T("Coastal Observation Log", "سجل الملاحظات الساحلية"))
+        st.markdown(f"**3. {T('International Center for Biosaline Agriculture (ICBA)', 'المركز الدولي للزراعة الملحية')}**")
+        st.write(T(
+            "ICBA's date-palm research – discusses long-term research on saline irrigation water, date-palm growth and soil salinity in the UAE.",
+            "أبحاث المركز حول النخيل – تناقش الدراسات طويلة الأمد حول مياه الري المالحة ونمو النخيل وملوحة التربة في الإمارات."
+        ))
+        st.markdown(
+            "[Read the research overview](https://www.biosaline.org/news/2023-03-26-14382)"
+        )
 
     st.caption(T(
-        "Record actual controlled experiment observations here after testing.",
-        "سجّل هنا ملاحظات التجارب الفعلية بعد إجراء الاختبارات."
+        "These references support the problem context. They do not validate the prototype's simulated sensor outputs.",
+        "تدعم هذه المراجع سياق المشكلة، لكنها لا تثبت صحة مخرجات المستشعرات المحاكاة في النموذج الأولي."
     ))
-
-    observation_log = pd.DataFrame(columns=[
-        T("Date and Time", "التاريخ والوقت"),
-        T("Observation Location", "موقع الملاحظة"),
-        T("Monitoring Type", "نوع الرصد"),
-        T("Observation", "الملاحظة"),
-        T("Verification Status", "حالة التحقق")
-    ])
-
-    st.dataframe(observation_log, width="stretch", hide_index=True)
-
-    st.warning(T(
-        "CoastGuard does not currently provide validated automatic oil-spill detection, boat classification or dugong detection.",
-        "لا يوفر حارس الساحل حالياً كشفاً آلياً معتمداً للتسربات النفطية أو تصنيف القوارب أو كشف حيوان الأطوم."
-    ))
-
 
 # ==================================================
-# 4. AL DHAFRA & TESTING
+# 6. SUSTAINABILITY & COST
 # ==================================================
-
-elif page == "testing":
-
-    st.subheader(
-        T("Testing & Evidence Centre", "مركز الاختبارات والأدلة")
+elif active_page == "sustainability":
+    st.markdown(
+        f"""
+        <div class="nk-hero-eyebrow">{T("RESPONSIBLE DESIGN", "التصميم المسؤول")}</div>
+        <h1 class="nk-hero-title">{T("Sustainability", "الاستدامة")} <span>{T("& cost.", "والتكلفة.")}</span></h1>
+        <p class="nk-hero-sub">{T(
+            "Low-power edge operation, clear separation between prototype bills of materials and full deployment costs, and field validation.",
+            "تشغيل منخفض الطاقة مع فصل واضح بين تقديرات مكونات النموذج الأولي وتكاليف النشر الكامل والتحقق الميداني."
+        )}</p>
+        """,
+        unsafe_allow_html=True,
     )
-
-    st.caption(T(
-        "Document prototype testing, measured results and validation evidence.",
-        "توثيق اختبارات النموذج الأولي والنتائج المقاسة وأدلة التحقق."
-    ))
-
-    # Project reference location
-    st.markdown("### " + T(
-        "Project Reference Location",
-        "الموقع المرجعي للمشروع"
-    ))
-
-    render_almirfa_map(height=380)
-    st.divider()
-
-    # Local evidence storage
-    project_root = Path(__file__).resolve().parent.parent
-    testing_dir = project_root / "testing"
-    evidence_dir = testing_dir / "evidence"
-    log_path = testing_dir / "test_log.csv"
-
-    testing_dir.mkdir(parents=True, exist_ok=True)
-
-    columns = [
-        "Test ID",
-        "Date",
-        "Module",
-        "Activity",
-        "Location",
-        "Conditions / Inputs",
-        "Expected Behaviour",
-        "Observed Result",
-        "Outcome",
-        "Tester Role",
-        "Tester Feedback",
-        "Evidence File",
-        "Evidence Consent Confirmed",
-        "Recorded At"
-    ]
-
-    module_names = {
-        "Hardware": "الأجهزة",
-        "FarmGuard": "حارس المزرعة",
-        "CoastGuard": "حارس الساحل",
-        "Dashboard": "لوحة التحكم",
-        "External testing": "اختبار خارجي"
-    }
-
-    location_names = {
-        "University laboratory": "مختبر الجامعة",
-        "Prepared soil sample": "عينة تربة مجهزة",
-        "Controlled water experiment": "تجربة مياه مضبوطة",
-        "Remote online review": "مراجعة عبر الإنترنت",
-        "Other": "أخرى"
-    }
-
-    role_names = {
-        "Team member": "عضو الفريق",
-        "External tester": "مختبر خارجي",
-        "Academic reviewer": "مراجع أكاديمي",
-        "Local stakeholder": "جهة محلية",
-        "Other": "أخرى"
-    }
-
-    outcome_names = {
-        "Not assessed": "لم يتم التقييم",
-        "Pass": "ناجح",
-        "Partial": "نجاح جزئي",
-        "Fail": "غير ناجح"
-    }
-
-    # Test entry form
-    st.markdown("### " + T(
-        "Record a New Test",
-        "تسجيل اختبار جديد"
-    ))
-
-    st.write(T(
-        "Enter the actual conditions and results of a completed experiment.",
-        "أدخل الظروف والنتائج الفعلية لتجربة تم تنفيذها."
-    ))
-
-    with st.form("evidence_entry_form", clear_on_submit=True):
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            test_date = st.date_input(
-                T("Test date", "تاريخ الاختبار"),
-                value=datetime.now().date()
-            )
-
-            module = st.selectbox(
-                T("Module tested", "الوحدة التي تم اختبارها"),
-                list(module_names.keys()),
-                format_func=lambda x: T(x, module_names[x])
-            )
-
-            activity = st.text_input(
-                T("Test activity / title", "عنوان الاختبار أو النشاط"),
-                placeholder=T(
-                    "Example: EC sensor calibration",
-                    "مثال: معايرة مستشعر EC"
-                )
-            )
-
-            location = st.selectbox(
-                T("Testing environment", "بيئة الاختبار"),
-                list(location_names.keys()),
-                format_func=lambda x: T(x, location_names[x])
-            )
-
-        with col2:
-            tester_role = st.selectbox(
-                T("Tester role (no personal names)", "صفة المختبِر (دون أسماء شخصية)"),
-                list(role_names.keys()),
-                format_func=lambda x: T(x, role_names[x])
-            )
-
-            outcome = st.selectbox(
-                T("Test outcome", "نتيجة الاختبار"),
-                list(outcome_names.keys()),
-                format_func=lambda x: T(x, outcome_names[x])
-            )
-
-        conditions = st.text_area(
-            T("Conditions and inputs", "ظروف الاختبار والمدخلات"),
-            placeholder=T(
-                "Describe the actual test conditions and input values.",
-                "صف ظروف الاختبار الفعلية وقيم المدخلات."
-            )
-        )
-
-        expected = st.text_area(
-            T("Expected behaviour", "السلوك المتوقع"),
-            placeholder=T(
-                "What did you expect the prototype to do?",
-                "ما النتيجة التي توقعت ظهورها من النموذج الأولي؟"
-            )
-        )
-
-        observed = st.text_area(
-            T("Observed result", "النتيجة الفعلية"),
-            placeholder=T(
-                "Record what actually happened, including errors.",
-                "سجّل ما حدث فعلياً، بما في ذلك الأخطاء."
-            )
-        )
-        tester_feedback = st.text_area(
-            T("Tester feedback", "ملاحظات المختبِر"),
-            placeholder=T(
-                "What did the tester find useful, confusing, inaccurate, or in need of improvement?",
-                "ما الذي وجده المختبِر مفيداً أو غير واضح أو غير دقيق أو يحتاج إلى تحسين؟"
-            )
-        )
-
-        evidence = st.file_uploader(
-            T("Attach evidence (optional)", "إرفاق دليل (اختياري)"),
-            type=["png", "jpg", "jpeg", "pdf", "mp4"],
-            help=T(
-                "Accepted: images, PDF reports and MP4 videos.",
-                "الملفات المقبولة: الصور وتقارير PDF ومقاطع MP4."
-            )
-        )
-
-        consent = st.checkbox(
-            T(
-                "I have permission to store and share this evidence. Any identifiable people have consented.",
-                "لدي إذن بحفظ هذه الأدلة ومشاركتها، وقد وافق الأشخاص الذين يمكن التعرف عليهم على ذلك."
-            )
-        )
-
-        submitted = st.form_submit_button(
-            T("Save Test Record", "حفظ سجل الاختبار"),
-            width="stretch"
-        )
-
-    if submitted:
-
-        if not activity.strip():
-            st.error(T(
-                "Please enter a test title.",
-                "يرجى إدخال عنوان الاختبار."
-            ))
-
-        elif not observed.strip():
-            st.error(T(
-                "Please record the observed result.",
-                "يرجى تسجيل النتيجة الفعلية."
-            ))
-
-        elif evidence is not None and not consent:
-            st.error(T(
-                "Please confirm permission before storing uploaded evidence.",
-                "يرجى تأكيد الإذن قبل حفظ الأدلة المرفقة."
-            ))
-
-        else:
-
-            timestamp = datetime.now()
-
-            test_id = (
-                "NK-"
-                + test_date.strftime("%Y%m%d")
-                + "-"
-                + timestamp.strftime("%H%M%S")
-            )
-
-            evidence_filename = ""
-
-            if evidence is not None:
-
-                evidence_dir.mkdir(parents=True, exist_ok=True)
-
-                original = Path(evidence.name)
-                safe_stem = "".join(
-                    c for c in original.stem
-                    if c.isalnum() or c in ("-", "_")
-                )[:55] or "evidence"
-
-                evidence_filename = (
-                    test_id + "_" + safe_stem + original.suffix.lower()
-                )
-
-                evidence_path = evidence_dir / evidence_filename
-                evidence_path.write_bytes(evidence.getvalue())
-
-            row = {
-                "Test ID": test_id,
-                "Date": test_date.isoformat(),
-                "Module": module,
-                "Activity": activity.strip(),
-                "Location": location,
-                "Conditions / Inputs": conditions.strip(),
-                "Expected Behaviour": expected.strip(),
-                "Observed Result": observed.strip(),
-                "Outcome": outcome,
-                "Tester Role": tester_role,
-                "Tester Feedback": tester_feedback.strip(),
-                "Evidence File": evidence_filename,
-                "Evidence Consent Confirmed": (
-                    "Yes" if evidence is not None and consent else "Not applicable"
-                ),
-                "Recorded At": timestamp.isoformat(timespec="seconds")
-            }
-
-            if log_path.exists():
-                existing = pd.read_csv(log_path)
-            else:
-                existing = pd.DataFrame(columns=columns)
-
-            updated = pd.concat(
-                [existing, pd.DataFrame([row])],
-                ignore_index=True
-            )
-
-            updated.to_csv(
-                log_path,
-                index=False,
-                encoding="utf-8-sig"
-            )
-
-            st.success(
-                T(
-                    f"Test record {test_id} saved successfully.",
-                    f"تم حفظ سجل الاختبار {test_id} بنجاح."
-                )
-            )
-
-            st.rerun()
-
-    st.divider()
-
-    # Display saved records
-    st.markdown("### " + T(
-        "Testing Performance",
-        "ملخص الاختبارات"
-    ))
-
-    if log_path.exists():
-        records = pd.read_csv(log_path)
-        for column in columns:
-            if column not in records.columns:
-                records[column] = ""
-    else:
-        records = pd.DataFrame(columns=columns)
-
-    total = len(records)
-
-    if total:
-        passed = int((records["Outcome"] == "Pass").sum())
-        partial = int((records["Outcome"] == "Partial").sum())
-        failed = int((records["Outcome"] == "Fail").sum())
-        pending = int((records["Outcome"] == "Not assessed").sum())
-    else:
-        passed = partial = failed = pending = 0
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric(T("Total tests", "إجمالي الاختبارات"), total)
-    c2.metric(T("Passed", "ناجح"), passed)
-    c3.metric(T("Partial", "نجاح جزئي"), partial)
-    c4.metric(T("Failed", "غير ناجح"), failed)
-
-    st.caption(T(
-        f"Not assessed yet: {pending}",
-        f"لم يتم تقييمها بعد: {pending}"
-    ))
-
-    st.markdown("### " + T(
-        "Recorded Test History",
-        "سجل الاختبارات المسجلة"
-    ))
-
-    if records.empty:
-
-        st.info(T(
-            "No test records have been saved yet. Add your first record after conducting an actual test.",
-            "لم يتم حفظ أي سجلات اختبارات بعد. أضف أول سجل بعد إجراء اختبار فعلي."
-        ))
-
-    else:
-
-        display_columns = [
-            "Test ID", "Date", "Module",
-            "Activity", "Outcome", "Tester Role"
-        ]
-
-        display_records = records[display_columns].copy()
-
-        if is_arabic:
-            display_records = display_records.rename(columns={
-                "Test ID": "رقم الاختبار",
-                "Date": "التاريخ",
-                "Module": "الوحدة",
-                "Activity": "النشاط",
-                "Outcome": "النتيجة",
-                "Tester Role": "صفة المختبِر"
-            })
-
-            display_records["النتيجة"] = display_records[
-                "النتيجة"
-            ].map(outcome_names)
-
-            display_records["الوحدة"] = display_records[
-                "الوحدة"
-            ].map(module_names)
-
-            display_records["صفة المختبِر"] = display_records[
-                "صفة المختبِر"
-            ].map(role_names)
-
-        st.dataframe(
-            display_records,
-            width="stretch",
-            hide_index=True
-        )
-
-        csv_data = records.to_csv(
-            index=False
-        ).encode("utf-8-sig")
-
-        st.download_button(
-            T("Download testing log (CSV)", "تنزيل سجل الاختبارات (CSV)"),
-            data=csv_data,
-            file_name="nasma_test_log.csv",
-            mime="text/csv",
-            width="stretch"
-        )
-
-        attached = records[
-            records["Evidence File"].fillna("").astype(str).str.len() > 0
-        ]
-
-        st.caption(T(
-            f"Evidence files attached: {len(attached)}",
-            f"ملفات الأدلة المرفقة: {len(attached)}"
-        ))
-
-    st.divider()
-
-    st.info(T(
-        "Evidence is stored in the project's testing/evidence folder. "
-        "Do not upload personal data without consent. Keep all measurements "
-        "and outcomes faithful to the actual experiments.",
-        "يتم حفظ الأدلة في مجلد testing/evidence داخل المشروع. "
-        "لا ترفع بيانات شخصية دون موافقة. يجب أن تعكس جميع القياسات "
-        "والنتائج التجارب الفعلية."
-    ))
-
-
-
-elif page == "research":
-
-    st.subheader(
-        T("About Nasma Al-Khayr", "حول نسمة الخير")
-    )
-
-    st.caption(T(
-        "Research background, existing approaches and proposed differentiation.",
-        "الخلفية البحثية والأساليب الحالية وأوجه التميز المقترحة."
-    ))
-
-    st.markdown("### " + T(
-        "Project Overview",
-        "نبذة عن المشروع"
-    ))
-
-    st.write(T(
-        "Nasma Al-Khayr is a developing environmental monitoring prototype "
-        "focused on agricultural and coastal monitoring in Al Dhafra Region, "
-        "particularly the Al Mirfa area.",
-        "نسمة الخير هو نموذج أولي قيد التطوير للرصد البيئي، يركز على "
-        "الرصد الزراعي والساحلي في منطقة الظفرة، وخاصة منطقة المرفأ."
-    ))
-
-    st.write(T(
-        "The platform brings two proposed monitoring modules together "
-        "under one bilingual interface.",
-        "تجمع المنصة وحدتي رصد مقترحتين ضمن واجهة واحدة ثنائية اللغة."
-    ))
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        with st.container(border=True):
-            st.markdown("#### " + T(
-                "FarmGuard",
-                "حارس المزرعة"
-            ))
-            st.write(T(
-                "Explores soil electrical conductivity (EC) and moisture "
-                "monitoring to identify potential salinity-related risks.",
-                "يستكشف رصد التوصيل الكهربائي للتربة (EC) ورطوبتها "
-                "للتعرف على المخاطر المحتملة المرتبطة بالملوحة."
-            ))
-
-    with col2:
-        with st.container(border=True):
-            st.markdown("#### " + T(
-                "CoastGuard",
-                "حارس الساحل"
-            ))
-            st.write(T(
-                "Explores fluorescence anomalies and unusual boat-related "
-                "acoustic activity as potential coastal monitoring indicators.",
-                "يستكشف أنماط التألق غير المعتادة والنشاط الصوتي غير "
-                "المألوف المرتبط بالقوارب كمؤشرات محتملة للرصد الساحلي."
-            ))
-
-    st.divider()
-
-    st.markdown("### " + T(
-        "Existing Solutions & Research",
-        "الحلول الحالية والأبحاث"
-    ))
-
-    st.write(T(
-        "Existing research and environmental programmes already demonstrate "
-        "that soil and marine monitoring technologies are in use. "
-        "Nasma Al-Khayr builds its proposal with these approaches in mind.",
-        "تُظهر الأبحاث والبرامج البيئية القائمة استخدام تقنيات رصد "
-        "التربة والبيئة البحرية بالفعل. ويطوّر مشروع نسمة الخير "
-        "مقترحه مع مراعاة هذه الأساليب."
-    ))
-
-    # Existing agricultural approaches
+    st.write("")
+
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        st.metric(T("Prototype component est.", "تقدير مكونات النموذج"), "~$68")
+    with s2:
+        st.metric(T("Power architecture", "معمارية الطاقة"), T("Solar + 18650", "شمسي + 18650"))
+    with s3:
+        st.metric(T("Measured autonomy", "الاستقلالية المقاسة"), "TBD")
+
+    st.write("")
     with st.container(border=True):
-
-        st.markdown("#### " + T(
-            "01 / Agricultural soil sensing",
-            "01 / استشعار التربة الزراعية"
-        ))
-
-        st.write(T(
-            "Research by McCann, Fraj and Dakheel evaluated Decagon 5TE "
-            "sensors at the International Centre for Biosaline Agriculture "
-            "in Dubai. The sensors measured soil water content, bulk "
-            "electrical conductivity and temperature under different "
-            "soil moisture and salinity conditions.",
-            "قيّم بحث ماكان وفراج ودخيل مستشعرات Decagon 5TE في "
-            "المركز الدولي للزراعة الملحية في دبي. وقاست المستشعرات "
-            "محتوى الماء في التربة والتوصيل الكهربائي الكلي ودرجة "
-            "الحرارة في ظروف مختلفة من الرطوبة والملوحة."
-        ))
-
-        st.info(T(
-            "Relevance: Soil EC and moisture sensing are established "
-            "approaches. Appropriate calibration is essential.",
-            "الأهمية: يُعد رصد EC ورطوبة التربة من الأساليب المعروفة، "
-            "وتُعد المعايرة المناسبة أمراً أساسياً."
-        ))
-
         st.markdown(
-            "[Read the agricultural sensor research](https://ishs.org/ishs-article/1054_17/)"
+            f"""
+            <div class="nk-card-head">
+                <div class="nk-card-title">{T("Validation priorities before field pilot", "أولويات التحقق قبل التجربة الميدانية")}</div>
+                <span class="nk-tag amber">{T("Planning view", "عرض تخطيطي")}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-
-    with st.container(border=True):
-
-        st.markdown("#### " + T(
-            "02 / Abu Dhabi marine monitoring",
-            "02 / الرصد البحري في أبوظبي"
-        ))
-
-        st.write(T(
-            "The Environment Agency – Abu Dhabi operates marine water "
-            "quality monitoring programmes. Its 2025 Annual Report "
-            "describes 11 marine water-quality buoys monitoring 15 "
-            "water-quality parameters, alongside wave-monitoring "
-            "infrastructure and data systems.",
-            "تدير هيئة البيئة – أبوظبي برامج لرصد جودة المياه البحرية. "
-            "ويذكر تقريرها السنوي لعام 2025 وجود 11 عوامة لرصد جودة "
-            "المياه البحرية تقيس 15 مؤشراً لجودة المياه، إلى جانب "
-            "بنية تحتية لرصد الأمواج وأنظمة للبيانات."
-        ))
-
-        st.info(T(
-            "Relevance: Marine monitoring infrastructure already exists "
-            "in Abu Dhabi. Nasma Al-Khayr is not proposed as a replacement "
-            "for EAD's established programme.",
-            "الأهمية: توجد بالفعل بنية تحتية للرصد البحري في أبوظبي. "
-            "ولا يُطرح مشروع نسمة الخير بديلاً عن برنامج هيئة البيئة القائم."
-        ))
-
-        st.markdown(
-            "[Read EAD Annual Report 2025](https://www.ead.gov.ae/-/media/Project/EAD/EAD/English-EAD-Annual-Report-2025.pdf)"
-        )
-
-    with st.container(border=True):
-
-        st.markdown("#### " + T(
-            "03 / Public marine environmental data",
-            "03 / بيانات البيئة البحرية العامة"
-        ))
-
-        st.write(T(
-            "EAD's Environmental Data Platform publishes marine water "
-            "quality information, sampling-site records and environmental "
-            "monitoring datasets for Abu Dhabi's coastal zone.",
-            "تنشر منصة البيانات البيئية التابعة لهيئة البيئة معلومات "
-            "عن جودة المياه البحرية وسجلات مواقع أخذ العينات وبيانات "
-            "الرصد البيئي للمناطق الساحلية في أبوظبي."
-        ))
-
-        st.markdown(
-            "[Explore EAD Marine Water Quality Data](https://edp.ead.ae/map/Catalogue/MWQ)"
-        )
-
-    st.divider()
-
-    st.markdown("### " + T(
-        "Proposed Differentiation",
-        "أوجه التميز المقترحة"
-    ))
-
-    st.write(T(
-        "Our proposed contribution is the combination and local "
-        "application of these monitoring workflows, rather than "
-        "claiming that the underlying sensing technologies are new.",
-        "تتمثل المساهمة المقترحة في الجمع بين مسارات الرصد هذه "
-        "وتطبيقها محلياً، وليس الادعاء بأن تقنيات الاستشعار "
-        "الأساسية جديدة."
-    ))
-
-    differentiation = pd.DataFrame({
-        T("Dimension", "الجانب"): [
-            T("Monitoring scope", "نطاق الرصد"),
-            T("Geographic focus", "النطاق الجغرافي"),
-            T("User interface", "واجهة المستخدم"),
-            T("Validation workflow", "مسار التحقق"),
-            T("Development approach", "منهج التطوير")
-        ],
-        T("Nasma Al-Khayr proposal", "مقترح نسمة الخير"): [
-            T("Agricultural and coastal modules in one platform",
-              "وحدتان زراعية وساحلية ضمن منصة واحدة"),
-            T("Al Dhafra, initially focused on Al Mirfa",
-              "منطقة الظفرة، مع التركيز الأولي على المرفأ"),
-            T("English and Arabic interface",
-              "واجهة باللغتين العربية والإنجليزية"),
-            T("Experimental observations and human verification",
-              "ملاحظات تجريبية وتحقق بشري"),
-            T("Modular student-built prototype",
-              "نموذج أولي طلابي قابل للتطوير بشكل وحدات")
-        ]
-    })
-
-    st.dataframe(
-        differentiation,
-        width="stretch",
-        hide_index=True
-    )
-
-    st.divider()
-
-    st.markdown("### " + T(
-        "Current Development Status",
-        "حالة التطوير الحالية"
-    ))
-
-    st.warning(T(
-        "The current application demonstrates developed software "
-        "interfaces. Live sensor integration, field validation and "
-        "confirmed environmental detection performance remain pending.",
-        "يعرض التطبيق حالياً واجهات برمجية تم تطويرها. ولا يزال "
-        "ربط المستشعرات المباشر والتحقق الميداني وتأكيد أداء الكشف "
-        "البيئي قيد التنفيذ."
-    ))
-
-    st.markdown("### " + T(
-        "Research Sources",
-        "المصادر البحثية"
-    ))
-
-    st.markdown("""
-    1. [McCann, Fraj & Dakheel – Evaluation of the Decagon 5TE Sensor](https://ishs.org/ishs-article/1054_17/)
-
-    2. [Environment Agency – Abu Dhabi Annual Report 2025](https://www.ead.gov.ae/-/media/Project/EAD/EAD/English-EAD-Annual-Report-2025.pdf)
-
-    3. [EAD Environmental Data Platform – Marine Water Quality](https://edp.ead.ae/map/Catalogue/MWQ)
-    """)
-
-    st.caption(T(
-        "Sources describe existing approaches. They do not establish "
-        "that Nasma Al-Khayr has been field-tested or proven superior.",
-        "توضح المصادر الأساليب القائمة، ولا تثبت أن نسمة الخير "
-        "خضع لاختبارات ميدانية أو أنه يتفوق على الأنظمة الحالية."
-    ))
-
-
-
-elif page == "sustainability":
-
-    st.subheader(
-        T("Sustainability & Cost", "الاستدامة والتكلفة")
-    )
-
-    st.caption(T(
-        "Prototype budget, resource planning, maintenance and future deployment.",
-        "ميزانية النموذج الأولي وتخطيط الموارد والصيانة والنشر المستقبلي."
-    ))
-
-    st.info(T(
-        "This page records actual project costs and current plans. "
-        "Unverified savings, operating life and deployment performance are not claimed.",
-        "تسجل هذه الصفحة التكاليف الفعلية وخطط المشروع الحالية. "
-        "ولا يتم الادعاء بتحقيق وفورات أو عمر تشغيلي أو أداء نشر غير مثبت."
-    ))
-
-    # Local cost register
-    project_root = Path(__file__).resolve().parent.parent
-    documentation_dir = project_root / "documentation"
-    cost_path = documentation_dir / "component_costs.csv"
-
-    documentation_dir.mkdir(parents=True, exist_ok=True)
-
-    cost_columns = [
-        "Date",
-        "Component",
-        "Module",
-        "Quantity",
-        "Unit Cost (AED)",
-        "Line Total (AED)",
-        "Acquisition Status",
-        "Supplier / Source",
-        "Notes"
-    ]
-
-    if cost_path.exists():
-        costs = pd.read_csv(cost_path)
-    else:
-        costs = pd.DataFrame(columns=cost_columns)
-
-    if not costs.empty:
-        costs["Line Total (AED)"] = pd.to_numeric(
-            costs["Line Total (AED)"], errors="coerce"
-        ).fillna(0)
-        costs["Unit Cost (AED)"] = pd.to_numeric(
-            costs["Unit Cost (AED)"], errors="coerce"
-        ).fillna(0)
-        costs["Quantity"] = pd.to_numeric(
-            costs["Quantity"], errors="coerce"
-        ).fillna(0)
-
-    st.markdown("### " + T(
-        "Project Budget",
-        "ميزانية المشروع"
-    ))
-
-    budget = st.number_input(
-        T("Set the total team budget (AED)", "حدد ميزانية الفريق (درهم)"),
-        min_value=100.0,
-        max_value=200.0,
-        value=200.0,
-        step=10.0
-    )
-
-    purchased_total = 0.0
-    planned_total = 0.0
-
-    if not costs.empty:
-        purchased_total = float(
-            costs.loc[
-                costs["Acquisition Status"] == "Purchased",
-                "Line Total (AED)"
-            ].sum()
-        )
-
-        planned_total = float(
-            costs.loc[
-                costs["Acquisition Status"] == "Planned purchase",
-                "Line Total (AED)"
-            ].sum()
-        )
-
-    committed_total = purchased_total + planned_total
-    remaining = budget - committed_total
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric(
-        T("Purchased", "تم شراؤه"),
-        f"AED {purchased_total:.2f}"
-    )
-
-    c2.metric(
-        T("Planned purchases", "مشتريات مخطط لها"),
-        f"AED {planned_total:.2f}"
-    )
-
-    c3.metric(
-        T("Budget remaining", "الميزانية المتبقية"),
-        f"AED {remaining:.2f}"
-    )
-
-    if remaining < 0:
-        st.error(T(
-            "The planned and purchased costs exceed the selected budget.",
-            "تتجاوز التكاليف المخطط لها والمشتراة الميزانية المحددة."
-        ))
-
-    st.divider()
-
-    # Add actual cost entries
-    st.markdown("### " + T(
-        "Component & Expense Register",
-        "سجل المكونات والمصروفات"
-    ))
-
-    st.write(T(
-        "Record each component using its actual purchase price or a clearly identified quotation.",
-        "سجّل كل مكون باستخدام سعر الشراء الفعلي أو عرض سعر محدد بوضوح."
-    ))
-
-    module_options = {
-        "Shared hardware": "الأجهزة المشتركة",
-        "FarmGuard": "حارس المزرعة",
-        "CoastGuard": "حارس الساحل",
-        "Dashboard": "لوحة التحكم",
-        "Other": "أخرى"
-    }
-
-    status_options = {
-        "Purchased": "تم شراؤه",
-        "Planned purchase": "مخطط للشراء",
-        "Borrowed / university": "مستعار / من الجامعة",
-        "Already owned": "متوفر لدينا"
-    }
-
-    with st.form("component_cost_form", clear_on_submit=True):
-
-        component = st.text_input(
-            T("Component name", "اسم المكون"),
-            placeholder=T("Example: ESP32 board", "مثال: لوحة ESP32")
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            module_name = st.selectbox(
-                T("Project module", "وحدة المشروع"),
-                list(module_options.keys()),
-                format_func=lambda x: T(x, module_options[x])
-            )
-
-            quantity = st.number_input(
-                T("Quantity", "الكمية"),
-                min_value=1,
-                max_value=100,
-                value=1,
-                step=1
-            )
-
-            unit_cost = st.number_input(
-                T("Unit cost (AED)", "تكلفة الوحدة (درهم)"),
-                min_value=0.0,
-                value=0.0,
-                step=1.0
-            )
-
-        with col2:
-            acquisition_status = st.selectbox(
-                T("Acquisition status", "حالة التوفير"),
-                list(status_options.keys()),
-                format_func=lambda x: T(x, status_options[x])
-            )
-
-            supplier = st.text_input(
-                T("Supplier / source", "المورد / المصدر"),
-                placeholder=T(
-                    "Shop, university or quotation source",
-                    "المتجر أو الجامعة أو مصدر عرض السعر"
-                )
-            )
-
-            notes = st.text_input(
-                T("Notes", "ملاحظات")
-            )
-
-        save_cost = st.form_submit_button(
-            T("Save cost entry", "حفظ التكلفة"),
-            width="stretch"
-        )
-
-    if save_cost:
-
-        if not component.strip():
-            st.error(T(
-                "Enter a component name.",
-                "أدخل اسم المكون."
-            ))
-
-        else:
-            from datetime import datetime
-
-            line_total = float(quantity) * float(unit_cost)
-
-            new_cost = {
-                "Date": datetime.now().date().isoformat(),
-                "Component": component.strip(),
-                "Module": module_name,
-                "Quantity": int(quantity),
-                "Unit Cost (AED)": float(unit_cost),
-                "Line Total (AED)": line_total,
-                "Acquisition Status": acquisition_status,
-                "Supplier / Source": supplier.strip(),
-                "Notes": notes.strip()
-            }
-
-            updated_costs = pd.concat(
-                [costs, pd.DataFrame([new_cost])],
-                ignore_index=True
-            )
-
-            updated_costs.to_csv(
-                cost_path,
-                index=False,
-                encoding="utf-8-sig"
-            )
-
-            st.success(T(
-                "Cost entry saved successfully.",
-                "تم حفظ سجل التكلفة بنجاح."
-            ))
-
-            st.rerun()
-
-    st.markdown("### " + T(
-        "Recorded Components",
-        "المكونات المسجلة"
-    ))
-
-    if costs.empty:
-        st.info(T(
-            "No component costs recorded yet. Add entries after checking actual prices and laboratory availability.",
-            "لم يتم تسجيل تكاليف المكونات بعد. أضف السجلات بعد التحقق من الأسعار الفعلية والمكونات المتاحة في المختبر."
-        ))
-    else:
-        st.dataframe(
-            costs,
-            width="stretch",
-            hide_index=True
-        )
-
-        st.download_button(
-            T("Download cost register (CSV)", "تنزيل سجل التكاليف (CSV)"),
-            data=costs.to_csv(index=False).encode("utf-8-sig"),
-            file_name="nasma_component_costs.csv",
-            mime="text/csv",
-            width="stretch"
-        )
-
-    st.divider()
-
-    # Maintenance plan
-    st.markdown("### " + T(
-        "Maintenance & Resource Management",
-        "الصيانة وإدارة الموارد"
-    ))
-
-    maintenance = pd.DataFrame({
-        T("Area", "المجال"): [
-            T("Soil sensor", "مستشعر التربة"),
-            T("Optical sensor", "المستشعر الضوئي"),
-            T("Electrical connections", "التوصيلات الكهربائية"),
-            T("Battery and power", "البطارية والطاقة"),
-            T("Data quality", "جودة البيانات")
-        ],
-        T("Planned maintenance", "الصيانة المخططة"): [
-            T("Inspect and recalibrate as required", "الفحص وإعادة المعايرة عند الحاجة"),
-            T("Clean optical window and check filter", "تنظيف النافذة الضوئية وفحص المرشح"),
-            T("Inspect wiring and corrosion", "فحص الأسلاك والتآكل"),
-            T("Measure power consumption before deployment", "قياس استهلاك الطاقة قبل النشر"),
-            T("Check missing or invalid readings", "فحص القراءات المفقودة أو غير الصالحة")
-        ],
-        T("Current status", "الحالة الحالية"): [
-            T("Planned", "مخطط"),
-            T("Planned", "مخطط"),
-            T("Planned", "مخطط"),
-            T("Not measured", "لم يتم القياس"),
-            T("In development", "قيد التطوير")
-        ]
-    })
-
-    st.dataframe(
-        maintenance,
-        width="stretch",
-        hide_index=True
-    )
-
-    st.divider()
-
-    # Sustainability and deployment
-    st.markdown("### " + T(
-        "Future Deployment Considerations",
-        "اعتبارات النشر المستقبلي"
-    ))
-
-    deployment = [
-        (
-            "Modular construction",
-            "تصميم قابل للتقسيم",
-            "Use replaceable sensing modules so individual parts can be serviced.",
-            "استخدام وحدات استشعار قابلة للاستبدال لتسهيل صيانة الأجزاء."
-        ),
-        (
-            "Power planning",
-            "تخطيط الطاقة",
-            "Measure real power consumption before selecting a battery or solar system.",
-            "قياس استهلاك الطاقة الفعلي قبل اختيار البطارية أو النظام الشمسي."
-        ),
-        (
-            "Environmental protection",
-            "الحماية البيئية",
-            "Assess enclosure sealing, corrosion and marine biofouling before coastal deployment.",
-            "تقييم إحكام الغلاف والتآكل والتراكم الحيوي قبل النشر الساحلي."
-        ),
-        (
-            "Permissions",
-            "التصاريح",
-            "Obtain relevant permissions and radio approvals before any field deployment.",
-            "الحصول على التصاريح والموافقات اللازمة قبل أي نشر ميداني."
-        ),
-        (
-            "Local validation",
-            "التحقق المحلي",
-            "Seek feedback from relevant Al Dhafra stakeholders before planning a pilot.",
-            "طلب ملاحظات الجهات المعنية في الظفرة قبل التخطيط لتجربة ميدانية."
-        )
-    ]
-
-    for en_title, ar_title, en_body, ar_body in deployment:
-        with st.expander(T(en_title, ar_title)):
-            st.write(T(en_body, ar_body))
-
-    st.divider()
-
-    st.markdown("### " + T(
-        "Impact Measurements to Collect",
-        "مؤشرات الأثر المطلوب قياسها"
-    ))
-
-    impact = pd.DataFrame({
-        T("Indicator", "المؤشر"): [
-            T("Prototype unit cost", "تكلفة الوحدة الأولية"),
-            T("Power consumption (mA)", "استهلاك الطاقة (mA)"),
-            T("Operating duration", "مدة التشغيل"),
-            T("Sensor calibration error", "خطأ معايرة المستشعر"),
-            T("Data availability", "توفر البيانات"),
-            T("Water use in a future farm pilot", "استهلاك المياه في تجربة زراعية مستقبلية")
-        ],
-        T("Measurement status", "حالة القياس"): [
-            T("To be recorded", "بانتظار التسجيل"),
-            T("Not measured", "لم يتم القياس"),
-            T("Not measured", "لم يتم القياس"),
-            T("Not measured", "لم يتم القياس"),
-            T("Not measured", "لم يتم القياس"),
-            T("Future field evaluation", "تقييم ميداني مستقبلي")
-        ]
-    })
-
-    st.dataframe(
-        impact,
-        width="stretch",
-        hide_index=True
-    )
-
-    st.info(T(
-        "The current project is a prototype. Long-term autonomy, water savings, deployment cost and environmental impact must be measured before making performance claims.",
-        "المشروع حالياً نموذج أولي. يجب قياس الاستقلالية التشغيلية طويلة الأمد وتوفير المياه وتكلفة النشر والأثر البيئي قبل تقديم أي ادعاءات عن الأداء."
-    ))
-
-# ---------------- FOOTER ----------------
-
-st.divider()
-
-st.caption(
-    T(
-        "NXTGEN | Nasma Al-Khayr | Tatweer Hackathon Edition 2",
-        "NXTGEN | نسمة الخير | تحدي تطوير للابتكار - النسخة الثانية"
-    )
+        val_df = pd.DataFrame({
+            T("Area", "المجال"): [
+                T("Coastal fluorescence", "التألق الساحلي"),
+                T("Irrigation leaching", "الغسيل بالري"),
+                T("Gulf biofouling & drift", "التراكم الحيوي والانجراف"),
+                T("Full deployment cost", "تكلفة النشر الكاملة"),
+            ],
+            T("Validation target", "هدف التحقق"): [
+                T("Bench & field baseline vs false alarms", "خط الأساس المخبري والميداني مقابل الإنذارات الكاذبة"),
+                T("Water volume applied vs baseline practice", "حجم المياه المستخدمة مقارنة بالممارسة المعتادة"),
+                T("30-day exposure and cleaning interval", "التعرض لمدة 30 يوماً وفترة التنظيف"),
+                T("Node, gateway, installation & maintenance", "العقدة والبوابة والتركيب والصيانة"),
+            ],
+        })
+        st.dataframe(val_df, use_container_width=True, hide_index=True)
+
+st.markdown(
+    f'<div class="nk-footer">NASMA AL-KHAYR · {T("ENVIRONMENTAL MONITORING PROTOTYPE", "نموذج أولي للرصد البيئي")} · {T("SIMULATED DATA", "بيانات محاكاة")}</div>',
+    unsafe_allow_html=True,
 )
-
