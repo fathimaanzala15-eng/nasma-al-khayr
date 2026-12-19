@@ -189,10 +189,26 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {{
 }}
 
 header[data-testid="stHeader"] {{
-    background: rgba(243, 240, 230, 0.88) !important;
-    border-bottom: 1px solid var(--line);
+    border: none !important;
+    box-shadow: none !important;
 }}
 
+[data-testid="stDecoration"] {{
+    display: none !important;
+}}
+
+[data-testid="stToolbar"] {{
+    border: none !important;
+}}
+header[data-testid="stHeader"]::before {{
+    display: none !important;
+    content: none !important;
+}}
+
+header[data-testid="stHeader"]::after {{
+    display: none !important;
+    content: none !important;
+}}
 /* Sidebar matching HTML */
 [data-testid="stSidebar"] {{
     background: #e9e4d8 !important;
