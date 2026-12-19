@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 from supabase import create_client
+from pathlib import Path
 
 # --------------------------------------------------
 # NASMA AL-KHAYR | نسمة الخير
@@ -18,7 +19,10 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "NASMA_AL_KHAYR.png"
 
+if LOGO_PATH.exists():
+    st.sidebar.image(str(LOGO_PATH), width=150)
 # ---------------- SUPABASE CONNECTION ----------------
 
 
