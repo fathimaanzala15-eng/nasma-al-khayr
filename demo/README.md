@@ -1,39 +1,40 @@
-# Nasma Al-Khayr – Project Demo
+# NASMA AL-KHAYR – PROJECT DEMONSTRATION
 **Team NXTGEN | Tatweer Hackathon – Edition 2 | Environment Track**
 
-This folder contains the project demonstration video and final presentation for Nasma Al-Khayr (نسمة الخير).
+This folder contains the visual and presentation materials for **Nasma Al-Khayr (نسمة الخير)**, an environmental monitoring prototype focused on agricultural and coastal ecosystems in Al Dhafra, UAE.
 
-## Demo Video
+## 1. Project Teaser
+**File:** `NASMA AL-KHAYR - PROJECT TEASER.mp4`
 
-**Nasma Al-Khayr – Project Teaser**
+A short promotional video introducing the project's environmental problem, proposed solution and key features.
 
-`Nasma Al-Khayr – Hackathon Demo (1).mp4`
+## 2. Hackathon Demo Video
+**File:** `Nasma Al-Khayr – Hackathon Demo (1).mp4`
 
-A 49-second promotional overview introducing the environmental challenges addressed by the project, its proposed solution, and the FarmGuard and CoastGuard modules.
+A demonstration of the bilingual dashboard and its two modules:
+- **FarmGuard:** Agricultural soil monitoring concept.
+- **CoastGuard:** Coastal environmental monitoring concept.
 
-## Final Presentation
+The demonstrations use simulated inputs and predefined conditions.
 
-**Nasma_Al_Khayr_Final_Presentation.pdf**
+## 3. Final Presentation
+**File:** `Nasma_Al_Khayr_Final_Presentation.pdf`
 
-The presentation provides an overview of:
-- The environmental problem and project objectives.
-- The proposed solution and its relevance to Al Dhafra.
-- FarmGuard and CoastGuard features.
-- Technical approach and prototype development.
-- Testing, feedback and future development.
+Presents the problem, target users, proposed solution, technical approach, project development, testing and future vision.
+
+## 4. Project Poster
+**File:** `POSTER - NASMA AL-KHAYR.jpeg`
+
+A visual overview of Nasma Al-Khayr, its objectives, monitoring modules and environmental purpose.
 
 ## Live Prototype
-
 https://nasma-al-khayr.streamlit.app/
 
 ## Source Code
-
 https://github.com/fathimaanzala15-eng/nasma-al-khayr
 
-## Prototype Note
+---
 
-The current demonstration uses simulated inputs and predefined conditions. It does not represent validated live environmental measurements or completed field deployment.
+**NASMA AL-KHAYR – Technology for a healthier environment.**
 
-**Nasma Al-Khayr – Technology for a healthier environment.**
-
-**Team NXTGEN**
+**Team NXTGEN | Environment Track**
