@@ -34,3 +34,5 @@ secondaryBackgroundColor = "#e8f1ec"
 textColor = "#203b3b"
 primaryColor = "#398b70"
 borderColor = "#c9ddd4"
+[theme]
+base = "light"
