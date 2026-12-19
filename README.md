@@ -95,13 +95,8 @@ Implemented:
 - Conditional simulation alerts.
 - English and Arabic interface.
 - Research and project documentation structure.
+-Two external software prototype reviews with documented feedback.
 
-Pending:
-- ESP32 hardware integration.
-- Physical sensor testing and calibration.
-- Real environmental data collection.
-- External user testing and feedback.
-- Field validation in Al Dhafra.
 
 All current simulation outputs are illustrative and must not be interpreted as actual environmental measurements.
 
@@ -130,17 +125,61 @@ A five-member student team from **Manipal Academy of Higher Education, Dubai**, 
 - Haleemath Afra – B.Tech CSE, 2nd Year
 - Lovelin Mary – B.Sc. ISM, 2nd Year
 
-## ⚠️ Limitations and Disclaimer
 
-Nasma Al-Khayr is a student-developed environmental monitoring software prototype.
+## 🚀 Development Progress After Milestone 3
 
-The current simulations use illustrative inputs and software-defined thresholds. They are not connected to calibrated live environmental sensors.
+Following the completion of Milestone 3, Team NXTGEN continued refining Nasma Al-Khayr and preparing the final hackathon deliverables.
 
-The system does not currently provide validated automatic oil-spill detection, boat classification, marine animal identification or automated irrigation recommendations.
+### 1. Dashboard Refinements
+- Continued improving the Streamlit dashboard layout and user interface.
+- Refined the navigation and organisation of the different project modules.
+- Continued developing the bilingual English and Arabic experience.
+- Improved the presentation of environmental indicators and simulation outputs.
 
-Sensor accuracy, environmental detection performance, field suitability, water savings and long-term operational reliability require further testing and validation.
+### 2. FarmGuard and CoastGuard
+- Refined the interactive simulation workflows for both modules.
+- Improved the demonstration of different environmental scenarios.
+- Continued working on conditional alert behaviour and status displays.
+- Maintained clear distinctions between simulated readings and actual sensor measurements.
+
+### 3. Hardware Documentation
+- Prepared hardware documentation describing the equipment currently available to the team.
+- Included photographs of the available ESP32 development board, breadboard and jumper wires.
+- Documented the proposed sensor components, hardware architecture and future connections.
+- Identified the difference between currently available equipment and planned hardware integration.
+
+Physical environmental sensor integration and field deployment have not yet been completed.
+
+### 4. Research and Existing Solutions
+- Organised the project's problem background and technical research.
+- Documented relevant existing environmental monitoring approaches.
+- Continued examining the potential application of environmental sensing technologies in Al Dhafra.
+- Documented technical limitations and future development requirements.
+
+### 5. Final Demonstration and Presentation
+- Prepared a demonstration video explaining the project, its modules and the interactive prototype.
+- Prepared the final pitch presentation covering the problem, proposed solution, technical approach, development progress and expected impact.
+- Consolidated project documentation, source code and supporting evidence in the GitHub repository.
+
+### 6. Current Project Status
+
+At final submission, Nasma Al-Khayr is an interactive bilingual software MVP demonstrating simulated agricultural and coastal environmental monitoring workflows.
+
+The project includes:
+- FarmGuard soil salinity and moisture simulation.
+- CoastGuard fluorescence and acoustic activity simulation.
+- Conditional software alerts.
+- A regional schematic monitoring map.
+- Research, testing and hardware documentation.
+- Final demonstration and presentation materials.
+
+Future development will focus on physical sensor integration, calibration, collection of real environmental data, field validation and evaluation with relevant stakeholders.
+
+**All simulated values and proposed capabilities are clearly distinguished from physically measured or field-validated results.**
 
 ---
+
+*Final submission – Tatweer Hackathon Edition 2 | Team NXTGEN*
 
 **Developed by Team NXTGEN**  
 **Tatweer Hackathon Edition 2 – Environment Track**  
