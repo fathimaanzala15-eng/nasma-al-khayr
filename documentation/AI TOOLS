@@ -1,0 +1,16 @@
+## AI Tools and Development Assistance
+
+The Nasma Al-Khayr team used AI-assisted tools during the development process for research support, brainstorming, code troubleshooting, documentation, and improving the prototype.
+
+**AI tools used:**
+
+- ChatGPT – planning assistance, debugging guidance, and documentation support.
+
+**Development technologies:**
+
+- Python and Streamlit
+- Supabase and PostgreSQL
+- GitHub
+- ESP32 development board
+
+AI tools supported the development process. The current FarmGuard and CoastGuard demonstrations use simulated inputs and predefined conditions rather than validated live environmental measurements.
