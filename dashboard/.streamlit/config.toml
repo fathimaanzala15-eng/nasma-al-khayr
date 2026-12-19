@@ -1,3 +1,5 @@
+[theme]
+base = "light"
 base = "light"
 primaryColor = "#398b70"
 backgroundColor = "#f4f1e7"
@@ -34,5 +36,4 @@ secondaryBackgroundColor = "#e8f1ec"
 textColor = "#203b3b"
 primaryColor = "#398b70"
 borderColor = "#c9ddd4"
-[theme]
-base = "light"
+
