@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="assets/nasma_logo.png" width="180" alt="Nasma Al-Khayr Logo">
+  <img src="assets/NASMA_AL_KHAYR.png" width="180" alt="Nasma Al-Khayr Logo">
 </p>
 
 <h1 align="center">Nasma Al-Khayr | نسمة الخير</h1>
-# Nasma Al-Khayr (نسمة الخير)
 
+<p align="center">
+  Environmental Monitoring for Agriculture and Coastal Ecosystems
+</p>
 ### An Integrated Coastal and Agricultural Environmental Monitoring Software Prototype for Al Dhafra, UAE
 
 **Team NXTGEN | Tatweer Hackathon Edition 2 | Environment Track**
